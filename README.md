@@ -5,9 +5,9 @@
 Self-contained verification suite, soundness documentation, and standalone LaTeX preprint ([`paper/paper_k444_k446.pdf`](paper/paper_k444_k446.pdf) / [`paper/paper_k444_k446.tex`](paper/paper_k444_k446.tex)) establishing the exact unconditional classical (topological) crossing numbers of $K_{4,4,4}$, $K_{4,4,5}$, and $K_{4,4,6}$, confirming Harborth's conjecture $H(l, m, n)$ on all three graphs:
 
 $$
-\operatorname{cr}(K_{4,4,4}) = 60 = H(4,4,4), \qquad
-\operatorname{cr}(K_{4,4,5}) = 92 = H(4,4,5), \qquad
-\operatorname{cr}(K_{4,4,6}) = 124 = H(4,4,6).
+\mathrm{cr}(K_{4,4,4}) = 60 = H(4,4,4), \qquad
+\mathrm{cr}(K_{4,4,5}) = 92 = H(4,4,5), \qquad
+\mathrm{cr}(K_{4,4,6}) = 124 = H(4,4,6).
 $$
 
 ---
@@ -19,10 +19,10 @@ The entire proof chain from Kleitman (1970) ($\min(a,b) \le 6$), Tutte (1970), a
 | Layer / Result | Verifier Script | LRAT Proofs (`lrat-check`) | Exact Integer Dual LP Certs | Verified LRAT Volume (`KiB` / `GiB`) | Wall Time (`--jobs 2`) |
 |---|---|---:|---:|---:|---:|
 | `#45` Copositivity & Constant Sync (`13` tables + `6` AST blocks) | `verifiers/verify_upstream_constants_match.py` | `0` (pure integer/exact `Fraction`) | — | — | `< 1 s` |
-| `#47`, `#79`, `#61` Upstream Zero-`atlas6` & **$\operatorname{cr}(K_{4,4,4}) = 60$** | `verifiers/verify_upstream_zero_atlas6_lrat.py` | `216 / 216` | $K_4$ Matching LP + $S_3$ closure | `6,376,383 KiB` (`6.08 GiB`) | `~4.8 min` |
-| `#107` **$\operatorname{cr}(K_{4,4,6}) = 124$** (`945` $K_{4,4}$ orbits, all $F \ge 0$) | `verifiers/verify_k446_exact_classical_124_unconditional_lrat.py` | `4,774 / 4,774` | `1,866` | `30,018,910 KiB` (`28.63 GiB`) | `~35.9 min` |
-| `#111` **$\operatorname{cr}(K_{4,4,5}) = 92$** ($F \in \{0..5\} \cup \{7..\infty\}$) | `verifiers/verify_k445_exact_classical_92_unconditional_lrat.py` | `2,285 / 2,285` | `1,032` | `21,113,709 KiB` (`20.14 GiB`) | `~14.1 min` |
-| `#111` **$\operatorname{cr}(K_{4,4,5}) = 92$** ($F = 6$, `1,816` orbits) | `verifiers/verify_k445_f6_lrat.py` | `1,823 / 1,823` | `342` | `1,459,925 KiB` (`1.39 GiB`) | `~1.6 min` |
+| `#47`, `#79`, `#61` Upstream Zero-`atlas6` & **$\mathrm{cr}(K_{4,4,4}) = 60$** | `verifiers/verify_upstream_zero_atlas6_lrat.py` | `216 / 216` | $K_4$ Matching LP + $S_3$ closure | `6,376,383 KiB` (`6.08 GiB`) | `~4.8 min` |
+| `#107` **$\mathrm{cr}(K_{4,4,6}) = 124$** (`945` $K_{4,4}$ orbits, all $F \ge 0$) | `verifiers/verify_k446_exact_classical_124_unconditional_lrat.py` | `4,774 / 4,774` | `1,866` | `30,018,910 KiB` (`28.63 GiB`) | `~35.9 min` |
+| `#111` **$\mathrm{cr}(K_{4,4,5}) = 92$** ($F \in \{0..5\} \cup \{7..\infty\}$) | `verifiers/verify_k445_exact_classical_92_unconditional_lrat.py` | `2,285 / 2,285` | `1,032` | `21,113,709 KiB` (`20.14 GiB`) | `~14.1 min` |
+| `#111` **$\mathrm{cr}(K_{4,4,5}) = 92$** ($F = 6$, `1,816` orbits) | `verifiers/verify_k445_f6_lrat.py` | `1,823 / 1,823` | `342` | `1,459,925 KiB` (`1.39 GiB`) | `~1.6 min` |
 | **Combined Main Proof Chain** | `run_all_k444_k446.py --full --jobs 2` | **`9,098 / 9,098`** | **`3,240`** | **`58,968,927 KiB` (`56.24 GiB`)** | **`~56 min`** |
 
 *(Unit note: every verifier script reports LRAT sizes as `os.path.getsize(...) // 1024`, i.e., binary kibibytes `KiB` where `1 GiB = 1,048,576 KiB`.)*
@@ -115,8 +115,8 @@ harborth-k444-k446/
 
 ## Scope, Dependencies, & Open Frontiers
 
-- **External Mathematical Dependencies:** Only published classical results — Kleitman (1970) ($\operatorname{cr}(K_{a,b}) = Z(a,b)$ for $\min(a,b) \le 6$), Tutte (1970) (odd crossing parity of $K_{3,3}$), Mantel (1907), and elementary spherical topology (Jordan Curve Theorem on $S^2$). No `atlas6.json` precomputed tables, no Schaefer–Štefankovič (`arXiv:2611.21516`), and no unproved Zarankiewicz conjecture are used anywhere.
+- **External Mathematical Dependencies:** Only published classical results — Kleitman (1970) ($\mathrm{cr}(K_{a,b}) = Z(a,b)$ for $\min(a,b) \le 6$), Tutte (1970) (odd crossing parity of $K_{3,3}$), Mantel (1907), and elementary spherical topology (Jordan Curve Theorem on $S^2$). No `atlas6.json` precomputed tables, no Schaefer–Štefankovič (`arXiv:2611.21516`), and no unproved Zarankiewicz conjecture are used anywhere.
 - **Explicit Limits & Flat LP Barriers at $K_{4,4,7}$ and $K_{4,5,5}$:** Harborth's conjecture for general $K_{l,m,n}$ remains open. In particular, the star-pair LP architecture used here encounters exact **flat-weight LP barriers** immediately beyond $K_{4,4,6}$:
-  - At **$K_{4,4,7}$** ($H(4,4,7) = 168$), **Woodall (1993)** establishes $\operatorname{cr}(K_{7,8}) = 108 = Z(7,8)$ (outside Kleitman's $\min(a,b) \le 6$ range). At $F = 5$ ($X_{AB} = 9$) with uniform apex weights $w = (1,1,1,1,1,1,1)$ ($W_7 = 7$, $M_C = 49$), the flat fractional phantom $c_{ij} = 108/21 = 36/7$ across all $21$ pairs satisfies every single certified $K_2$–$K_7$ subset inequality simultaneously ($\operatorname{inv}\Phi_{\mathrm{j1}}[5](2) = 4 \le \frac{36}{7}$, $\tau_5(1,1,1) = 15 \le \frac{108}{7}$, $K_4$: $26 \le \frac{216}{7}$, $K_5$: $48 \le \frac{360}{7}$, $K_6$: $73 \le \frac{540}{7}$, and $\sum c_{ij} = 108 = Z(7,8)$), yet achieves $\operatorname{cr} = 9 + 49 + 108 = 166 < 168$ (and similarly at $F = 6$ with $w = (2,1,1,1,1,1,1)$).
+  - At **$K_{4,4,7}$** ($H(4,4,7) = 168$), **Woodall (1993)** establishes $\mathrm{cr}(K_{7,8}) = 108 = Z(7,8)$ (outside Kleitman's $\min(a,b) \le 6$ range). At $F = 5$ ($X_{AB} = 9$) with uniform apex weights $w = (1,1,1,1,1,1,1)$ ($W_7 = 7$, $M_C = 49$), the flat fractional phantom $c_{ij} = 108/21 = 36/7$ across all $21$ pairs satisfies every single certified $K_2$–$K_7$ subset inequality simultaneously ($\mathrm{inv}\Phi_{\mathrm{j1}}[5](2) = 4 \le \frac{36}{7}$, $\tau_5(1,1,1) = 15 \le \frac{108}{7}$, $K_4$: $26 \le \frac{216}{7}$, $K_5$: $48 \le \frac{360}{7}$, $K_6$: $73 \le \frac{540}{7}$, and $\sum c_{ij} = 108 = Z(7,8)$), yet achieves $\mathrm{cr} = 9 + 49 + 108 = 166 < 168$ (and similarly at $F = 6$ with $w = (2,1,1,1,1,1,1)$).
   - At **$K_{4,5,5}$** ($H(4,5,5) = 136$), the larger base $K_{4,5}$ ($Z(4,5) = 8$) breaks the $K_{4,4}$ rotation-orbit decomposition (`875` / `945` orbits) and the flat star-pair LP admits an exact feasible phantom at crossing count $133 < 136$.
   Extending unconditional exact results to $K_{4,4,7}$ or $K_{4,5,5}$ therefore requires new structural/coupling ideas beyond the $K_{4,4,4}$–$K_{4,4,6}$ framework presented here.
