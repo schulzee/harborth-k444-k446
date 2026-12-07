@@ -1,0 +1,790 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[
+  hidelinks,
+  pdftitle={Unconditional Exact Classical Crossing Numbers of K(4,4,4), K(4,4,5), and K(4,4,6) via Good-Drawing Rotation-System SAT/LRAT Proofs and Exact Integer Primal-Dual Linear Programming},
+  pdfauthor={Thomas Schulze},
+  pdfcreator={LaTeX},
+  pdfproducer={pdfTeX}
+]{hyperref}
+
+\emergencystretch=3em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\crnum}{cr}
+\DeclareMathOperator{\ori}{ori}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\Stab}{Stab}
+\DeclareMathOperator{\Sym}{Sym}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\alt}{alt}
+\DeclareMathOperator{\wt}{wt}
+\DeclareMathOperator{\XNOR}{XNOR}
+\DeclareMathOperator{\XOR}{XOR}
+\DeclareMathOperator{\inter}{int}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\one}{\mathbf{1}}
+
+\title{\Large\bfseries Unconditional Exact Classical Crossing Numbers of $K_{4,4,4}$, $K_{4,4,5}$, and $K_{4,4,6}$ via Good-Drawing Rotation-System LRAT Proofs and Exact Integer Primal--Dual Linear Programming}
+\author{Thomas Schulze\\
+\small (AI-assisted mathematical research preprint; not yet refereed by a human mathematician;\\
+\small see Section~\ref{sec:corroboration})}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\fbox{\parbox{0.97\textwidth}{\small
+\textbf{AI-Provenance \& Review Status:} All proofs, certificates, SAT/LRAT encoders, exact integer dual LP verifiers, and text in this preprint were generated and audited by AI agents with \textbf{zero human peer review yet}. Every computational deduction is backed by independently checkable \texttt{lrat-check} proofs ($9{,}098$ proofs in the main chain plus $40$ clean-room second-encoder proofs and $17$ external ground-truth calibration proofs) and pure-integer dual LP certificates ($3{,}240$ certificates). Independent human verification is strongly encouraged.}}
+
+\medskip
+
+\begin{abstract}
+We resolve Harborth's conjecture unconditionally for the classical crossing numbers of the three complete tripartite graphs $K_{4,4,4}$, $K_{4,4,5}$, and $K_{4,4,6}$:
+\[
+  \crnum(K_{4,4,4}) = 60 = H(4,4,4), \qquad
+  \crnum(K_{4,4,5}) = 92 = H(4,4,5), \qquad
+  \crnum(K_{4,4,6}) = 124 = H(4,4,6).
+\]
+Our proof chain relies exclusively on classical peer-reviewed results---Kleitman's 1970 bipartite crossing numbers in the unconditional $\min(a,b) \le 6$ range, Tutte's 1970 crossing-parity framework, Mantel's 1907 theorem, and elementary spherical topology---together with $9{,}098$ independently checked LRAT unsatisfiability proofs (\texttt{cadical} / \texttt{lrat-check}) and $3{,}240$ pure-integer primal--dual linear programming certificates verified without floating-point arithmetic, division, or \texttt{assert} statements. In particular, the entire proof chain makes \emph{zero} use of the 2026 Schaefer--\v{S}tefankovi\v{c} preprint, \emph{zero} use of any $6$-vertex realizability atlas (\texttt{atlas6.json}), and \emph{zero} use of Zarankiewicz's conjecture beyond Kleitman's $\min(a,b) \le 6$ range.
+
+To close the logical bridge between topological drawings on $S^2$ and DIMACS CNF refutations, we provide a complete, line-by-line Drawing-to-CNF Soundness Proof covering all eleven clause, symmetry-breaking, cardinality, and LP reduction families (\texttt{F1}--\texttt{F11}), including a self-contained Jordan-curve proof of Lemma~J1 (\texttt{s2-j1}), an exhaustive audit of single-part lexicographic and stabilizer symmetry breaking, and exact code-line traceability to all five shipped verifier modules. We further corroborate the CNF encoding via a clean-room independent second encoder ($50/50$ exact SAT/UNSAT agreement across all five graph sizes and seven crossing layers, $40/40$ \texttt{lrat-check} proofs) and an external ground-truth calibration against $17$ published classical crossing numbers ($17/17$ exact \texttt{SAT@cr} and \texttt{UNSAT@cr-1} matches through unpinned $K_{5,5} = 16$, $K_{2,4,4} = 20$, and unpinned $K_{3,3,3} = 15$). Finally, we exhibit explicit feasible fractional LP phantoms that explain why subset-LP methods alone stall below Harborth's value on $K_{4,4,7}$ ($166 < 168$, using Woodall's $\crnum(K_{7,8}) = 108$~\cite{Woo93}) and $K_{4,5,5}$ ($133 < 136$).
+\end{abstract}
+
+%=============================================================================
+\section{Introduction, Prior Work, and Main Theorems}
+\label{sec:intro}
+%=============================================================================
+
+\subsection{Harborth's conjecture and classical crossing numbers}
+The \emph{crossing number} $\crnum(G)$ of a finite simple graph $G$ is the minimum number of edge crossings over all drawings of $G$ in the plane $\R^2$ (equivalently, on the $2$-sphere $S^2$). For the complete bipartite graph $K_{m,n}$, Zarankiewicz's construction yields the upper bound
+\[
+  \crnum(K_{m,n}) \le Z(m,n) := z(m)\,z(n), \qquad z(k) := \left\lfloor \frac{k}{2} \right\rfloor \left\lfloor \frac{k-1}{2} \right\rfloor.
+\]
+Kleitman~\cite{Kle} proved unconditionally that $\crnum(K_{m,n}) = Z(m,n)$ whenever $\min(m,n) \le 6$; in this paper we use only Kleitman's exact values $Z(3,3) = 1$, $Z(4,4) = 4$, $Z(4,5) = 8$, $Z(3,8) = 12$, $Z(4,8) = 24$, $Z(4,9) = 32$, $Z(5,8) = 48$, and $Z(6,8) = 72$.
+
+For the complete tripartite graph $K_{l,m,n}$, Harborth~\cite{Har71} constructed straight-line drawings placing the three vertex classes along six alternating rays from the origin (splitting each class as evenly as possible between opposite rays of its line), obtaining the upper bound $\crnum(K_{l,m,n}) \le H(l,m,n)$ (also denoted $A(l,m,n)$ in~\cite{GHLPRY}), where
+\[
+  H(l,m,n) := z(l)z(m) + z(m)z(n) + z(n)z(l)
+              + z(l)\left\lfloor\frac{mn}{2}\right\rfloor
+              + z(m)\left\lfloor\frac{nl}{2}\right\rfloor
+              + z(n)\left\lfloor\frac{lm}{2}\right\rfloor.
+\]
+Using the identity $z(x+y) - z(x) - z(y) = \lfloor xy/2 \rfloor$, this rewrites along the third part as
+\[
+  H(4,4,k) = Z(4,4) + Z(k,8) + 8k = 4 + 12\,z(k) + 8k
+\]
+for every $k \ge 1$ (since $z(4) = 2$, $z(8) = 12$, and $2\lfloor 4k/2 \rfloor \cdot 2 = 8k$). In particular,
+\[
+  H(4,4,4) = 60, \qquad H(4,4,5) = 92, \qquad H(4,4,6) = 124.
+\]
+Harborth's conjecture asserts that $\crnum(K_{l,m,n}) = H(l,m,n)$ for all positive integers $l, m, n$.
+
+\subsection{Bounded literature summary}
+Prior exact determinations of $\crnum(K_{l,m,n})$ have focused on small fixed part sizes:
+\begin{itemize}
+  \item Asano~\cite{Asa} determined $\crnum(K_{1,3,n})$ and $\crnum(K_{2,3,n})$ for all $n \ge 1$.
+  \item Huang and Zhao~\cite{HZ08} and Ho~\cite{Ho09,Ho13} established exact formulas for $\crnum(K_{1,4,n})$ and $\crnum(K_{2,4,n})$ (including $\crnum(K_{1,4,4}) = 12$ and $\crnum(K_{2,4,4}) = 20$; see also~\cite{Ho04}).
+  \item Gethner, Hogben, Lidick\'y, Pfender, Ruiz, and Young~\cite{GHLPRY} developed counting and flag-algebra frameworks for complete tripartite and balanced multipartite crossing numbers (proving $\liminf \crnum(K_{n,n,n})/H(n,n,n) \ge 2/3$ for general topological drawings and $\ge 0.973$ for rectilinear drawings).
+  \item Ouyang~\cite{Ouy25} established the exact ordinary crossing number $\crnum(K_{3,3,3}) = 15$ and general lower bounds on $\crnum(K_{3,3,n})$.
+  \item Schaefer and \v{S}tefankovi\v{c}~\cite{SS} recently announced a proof of Zarankiewicz's conjecture in the independent odd crossing setting ($\operatorname{iocr}(K_{m,n}) = Z(m,n)$); our theorems here do \emph{not} invoke~\cite{SS}.
+\end{itemize}
+Based on our check of Schaefer's Dynamic Survey DS21 (9th ed., July 2026)~\cite{Sch} and the survey of Clancy, Haythorpe, and Newcombe (\texttt{arXiv:1901.05155}, v5)~\cite{CHN}, no prior unconditional proofs of $\crnum(K_{4,4,4}) = 60$, $\crnum(K_{4,4,5}) = 92$, or $\crnum(K_{4,4,6}) = 124$ are recorded there (this is a bounded literature check of the listed surveys and not an exhaustive guarantee against unindexed or paywalled articles).
+
+\subsection{Main theorems}
+\begin{theorem}[Unconditional Exact Classical Crossing Number of $K_{4,4,4}$]
+\label{thm:k444}
+$\crnum(K_{4,4,4}) = 60 = H(4,4,4)$.
+\end{theorem}
+
+\begin{theorem}[Unconditional Exact Classical Crossing Number of $K_{4,4,5}$]
+\label{thm:k445}
+$\crnum(K_{4,4,5}) = 92 = H(4,4,5)$.
+\end{theorem}
+
+\begin{theorem}[Unconditional Exact Classical Crossing Number of $K_{4,4,6}$]
+\label{thm:k446}
+$\crnum(K_{4,4,6}) = 124 = H(4,4,6)$.
+\end{theorem}
+
+\begin{remark}[Minimal dependency root and zero-\texttt{atlas6} certification]
+\label{rem:deps}
+Theorems~\ref{thm:k444}--\ref{thm:k446} depend strictly on: (i) Kleitman's 1970 bipartite crossing numbers in the unconditional $\min(a,b) \le 6$ range~\cite{Kle}; (ii) Tutte's 1970 odd crossing parity of $K_{3,3}$~\cite{Tut} (also proved inline in Section~\ref{sec:f5}); (iii) Mantel's 1907 theorem~\cite{Man07}; (iv) elementary spherical topology (Jordan Curve Theorem, orientation-preserving star-pair smoothing, and the $2\times 2$ sector-excess copositivity minors proved in the companion documentation); and (v) the SAT solver \texttt{cadical} (3.1.0+) paired with the independent formal LRAT proof checker \texttt{lrat-check}. Neither \texttt{atlas6.json}, nor~\cite{SS}, nor Zarankiewicz's conjecture for $\min(a,b) \ge 7$ is used anywhere in the proof chain or in the executable verifier suite.
+\end{remark}
+
+%=============================================================================
+\section{Complete Drawing-to-CNF Reduction Proof (\texttt{F1}--\texttt{F11})}
+\label{sec:reduction}
+%=============================================================================
+
+A computer-assisted proof via SAT/LRAT refutations has two distinct verification boundaries: (a) verifying that each generated DIMACS CNF formula is unsatisfiable (discharged by \texttt{lrat-check}), and (b) proving mathematically that every hypothetical topological counterexample reduces to a satisfying assignment of at least one generated CNF formula. This section establishes (b) completely and traces every clause family to the exact code lines of the five shipped verifier modules:
+\begin{itemize}
+  \item \path{verifiers/run_cegar_cadical_harborth.py} (shared encoder),
+  \item \path{verifiers/verify_upstream_zero_atlas6_lrat.py} ($K_{1,4,4}$, $K_{2,4,4}$, $K_{4,4,4}$),
+  \item \path{verifiers/verify_k446_exact_classical_124_unconditional_lrat.py} ($K_{4,4,6}$),
+  \item \path{verifiers/verify_k445_exact_classical_92_unconditional_lrat.py} ($K_{4,4,5}$, $F \neq 6$),
+  \item \path{verifiers/verify_k445_f6_lrat.py} ($K_{4,4,5}$, $F = 6$).
+\end{itemize}
+
+\begin{theorem}[Drawing-to-CNF Soundness]
+\label{thm:soundness}
+Let $G = K_{a,b,c}$ with $(a,b,c) \in \{(k,4,4) : 1 \le k \le 5\} \cup \{(4,4,6)\}$.
+\begin{enumerate}
+  \item[\textup{\textbf{Part A}}] \textup{\textbf{(Global Good-Drawing Reduction.)}} Every drawing $D_0$ of $G$ in $\R^2$ (equivalently on $S^2$) achieving $\crnum(D_0) < H(a,b,c)$ (or achieving $\crnum(G)$) can be converted---strictly before any branch, orbit, or sector classification---into a \emph{good drawing} $D$ of $G$ on $S^2$ with $\crnum(D) \le \crnum(D_0)$.
+  \item[\textup{\textbf{Part B}}] \textup{\textbf{(Per-Branch Normalization and CNF Soundness.)}} Let $\mathcal{Q} = \{\Phi_j\}_{j \in J}$ be any SAT/LRAT query family (single CNF formula or finite case split over $K_{4,4}$ orbits or $2$-color necklaces) generated by any of the five verifier scripts on $G$ (or an induced subgraph $K_{k,4,4} \subseteq G$) under stated branch hypotheses $\mathcal{H}$. For every \emph{good drawing} $D$ satisfying $\mathcal{H}$:
+  \begin{enumerate}
+    \item[\textup{(1)}] There exists a crossing-preserving automorphism $g$ (vertex relabeling within or across equal-sized parts and/or global reflection of $S^2$) such that $D' = g \cdot D$ remains a good drawing, satisfies every hypothesis in $\mathcal{H}$, preserves all relevant crossing counts, and belongs to at least one branch $j \in J$;
+    \item[\textup{(2)}] The explicit Boolean valuation $\tau_{D'}$ defined in Section~\ref{sec:taud} directly from the cyclic vertex rotations and crossing counts of $D'$ satisfies \emph{every clause} of $\Phi_j$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Step 0: Good drawings on \texorpdfstring{$S^2$}{S2} and the \texorpdfstring{$C_4$}{C4} Single-Crossing Lemma}
+A drawing $D$ of a finite simple graph $G = (V,E)$ on the oriented sphere $S^2$ is \emph{good} if: (i) vertices are distinct points and each edge $e = uv$ is an injective Jordan arc avoiding $V \setminus \{u,v\}$; (ii) adjacent edges never cross at an interior point; (iii) independent edges cross at most once; and (iv) all interior intersections are pairwise transverse with no triple crossings.
+
+\begin{lemma}[Goodness of minimum-crossing drawings]
+\label{lem:good}
+Every drawing $D_0$ of a finite simple graph $G$ in $\R^2$ with $\crnum(D_0) = \crnum(G)$ can be converted into a good drawing $D$ on $S^2$ with $\crnum(D) \le \crnum(D_0)$, inducing a well-defined counterclockwise \textup{(CCW)} cyclic rotation $\pi_v$ of $N(v)$ at every vertex $v \in V$.
+\end{lemma}
+\begin{proof}
+Embed $\R^2 \hookrightarrow S^2$ via inverse stereographic projection and apply a small general-position piecewise-linear perturbation (turning any triple point counted as $\binom{3}{2} = 3$ pairwise crossings into three distinct transverse crossings without increasing $\crnum$). Minimizing pairwise crossings (and secondarily self-crossings): excising any self-crossing loop strictly reduces self-crossings without adding edge crossings; swapping the sub-arcs between a shared endpoint $u$ and an adjacent crossing $p$ eliminates $p$ while transferring third-edge crossings without increasing their total; swapping the intervening sub-arcs between two crossings $p, q$ of independent edges eliminates both $p$ and $q$ while preserving third-edge crossing counts. Iterating terminates at a good drawing $D$ on $S^2$ with $\crnum(D) \le \crnum(D_0)$. Around each vertex $v$, intersecting incident edges with a sufficiently small disk $B_v$ and reading $\partial B_v$ in the positive (CCW) orientation of $S^2$ defines $\pi_v$ uniquely.
+\end{proof}
+
+\begin{lemma}[$C_4$ Single-Crossing Lemma]
+\label{lem:c4}
+In every good drawing $D$ on $S^2$, every $4$-cycle $C_4 = (u_1, v_1, u_2, v_2)$---and hence every $K_{2,2}$ and every $K_{2,1,1}$ subgraph---has crossing count in $\{0,1\}$. In particular, on every $K_{2,2}$ or $K_{2,1,1}$, the crossing count equals its parity modulo $2$, and in every $K_{4,4}$ subdrawing the number $w_2(D)$ of doubly-crossed $K_{2,2}$'s is identically $0$.
+\end{lemma}
+\begin{proof}
+Let $e_1 = u_1 v_1$, $e_2 = u_2 v_2$, $e_3 = u_1 v_2$, $e_4 = u_2 v_1$ (in $K_{2,1,1}$ on $\{x_1, x_2, y, z\}$, the fifth edge $yz$ is adjacent to all four edges of $(x_1, y, x_2, z)$ and crosses none of them). Suppose $e_1$ and $e_2$ cross at $p$. By goodness, $X := e_1 \cup e_2$ is an embedded $4$-star centered at $p$ whose rays leave $p$ transversely in alternating cyclic order $(u_1, u_2, v_1, v_2)$ (up to reflection), and $\inter(e_3) \cap X = \inter(e_4) \cap X = \emptyset$. Removing a small open neighborhood $N(X)$ leaves a closed disk $\D^2 := S^2 \setminus N(X)$ whose boundary $\partial \D^2$ meets the four attachment arcs in cyclic order $(u_1, u_2, v_1, v_2)$. Thus the chords $e_3' = e_3 \cap \D^2$ (joining $u_1, v_2$) and $e_4' = e_4 \cap \D^2$ (joining $u_2, v_1$) have \emph{non-alternating} endpoints on $\partial \D^2$. By the Jordan Curve Theorem on $\D^2$, $|e_3' \cap e_4'|$ is even; since $D$ is good, $|e_3 \cap e_4| \le 1$, forcing $|e_3 \cap e_4| = 0$.
+\end{proof}
+
+\subsection{Step 1: Explicit variable valuation \texorpdfstring{$\tau_D$}{tau\_D} and crossing partition}
+\label{sec:taud}
+Fix a good drawing $D$ of $K_{s_0, s_1, s_2}$ with vertices $V = \{0, \dots, s_0+s_1+s_2-1\}$ partitioned sequentially into \texttt{parts[0]}, \texttt{parts[1]}, \texttt{parts[2]}. For each $w \in V$, let \texttt{nbrs[w]} list $N(w)$ in increasing index order, $\mathrm{anchor}[w] := \mathrm{nbrs}[w][0]$, and $\mathrm{lin}[w] := \mathrm{nbrs}[w][1:]$. For any three distinct neighbors $x, y, z \in N(v)$ with CCW index map $\operatorname{pos}_v : N(v) \to \{0,\dots,d-1\}$ ($d = \deg(v)$), define
+\[
+  \ori_D(v; x, y, z) := \one\!\left[(\operatorname{pos}_v(y)-\operatorname{pos}_v(x))\bmod d < (\operatorname{pos}_v(z)-\operatorname{pos}_v(x))\bmod d\right] \in \{0,1\},
+\]
+matching \texttt{ori\_bit} (\texttt{run\_cegar:137--139}) and \texttt{triple\_ori\_1} (\texttt{verify\_k446:219--223}) identically. Identifying $\text{True} = 1$, $\text{False} = 0$, and $\tau_D(-x) := 1 - \tau_D(x)$, Table~\ref{tab:taud} defines $\tau_D$ on all ten variable families created by \texttt{RotationEncoder} and \texttt{CNF}.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Explicit Boolean valuation $\tau_D$ on all variable families in \texttt{run\_\allowbreak{}cegar\_\allowbreak{}cadical\_\allowbreak{}harborth.py}.}
+\label{tab:taud}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{7.4cm} @{}}
+\toprule
+Variable family & Creation site & Explicit definition of $\tau_D(\cdot) \in \{0,1\}$ \\
+\midrule
+\texttt{o\_var[(w,u,v)]} ($u<v\in\mathrm{lin}[w]$) & \texttt{rcc:468--476} & $\ori_D(w; \mathrm{anchor}[w], u, v)$ \\
+\texttt{t\_var[(v,a,b,c)]} ($a<b<c$) & \texttt{rcc:510--514} & $\ori_D(v; a, b, c)$ ($a \neq \mathrm{anchor}[v]$) \\
+\texttt{delta\_var[(v,x1,x2,y1,y2)]} & \texttt{rcc:526--539} & $\ori_D(v; x_1, x_2, y_1) \oplus \ori_D(v; x_1, x_2, y_2)$ \\
+\texttt{q\_mix[(p,x1,x2,y,z)]} & \texttt{rcc:542--551} & $\crnum_D(x_1 y, x_2 z) + \crnum_D(x_1 z, x_2 y) \in \{0,1\}$ \\
+\texttt{q\_pure[(p1,p2,x1,x2,y1,y2)]} & \texttt{rcc:553--573} & $\crnum_D(x_1 y_1, x_2 y_2) + \crnum_D(x_1 y_2, x_2 y_1) \in \{0,1\}$ \\
+\texttt{e\_var}, \texttt{m\_var} (witness) & \texttt{rcc:559--570, 585--595} & $1 \oplus \ori_D(x_1;y_1,y_2,w) \oplus \ori_D(x_2;y_1,y_2,w)$;\quad $\tau_D(q_{m1}) \oplus \tau_D(q_{m2})$ \\
+\texttt{m\_nz} (Lemma~J1 guard) & \texttt{rcc:613--618} & $\bigvee_{q \in \mathrm{mix12}} \tau_D(q)$ \\
+\texttt{out[s-1]} (at-most totalizer) & \texttt{rcc:360} & $\one[\sum_{\ell \in \mathrm{sub}} \tau_D(\ell) \ge s]$ ($1 \le s \le \min(|\mathrm{sub}|, b)$) \\
+\texttt{out[k]} (at-least totalizer) & \texttt{rcc:410} & $\one[\sum_{\ell \in \mathrm{sub}} \tau_D(\ell) \ge k+1]$ ($0 \le k < \min(|\mathrm{sub}|, b)$) \\
+\texttt{eq\_i} (\texttt{add\_lex\_le}) & \texttt{rcc:438} & $\one[\forall t \le i,\; \tau_D(xs[t]) = \tau_D(ys[t])]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+By Lemma~\ref{lem:c4}, every pair of vertex-disjoint edges spans either a unique $K_{2,2}$ (\texttt{q\_pure}) or a unique $K_{2,1,1}$ (\texttt{q\_mix}) with crossing count in $\{0,1\}$, so $\crnum(D) = \sum_{q \in \mathrm{all\_q}} \tau_D(q)$. For $K_{k,4,4}$ with $\mathrm{parts}[0] = C$ ($|C|=k$), $\mathrm{parts}[1] = A$, $\mathrm{parts}[2] = B$, \texttt{all\_q} partitions disjointly into: (1) $36$ core variables \texttt{q\_pure} on $(1,2)$, summing to $X_{AB}(D) = w_1(D)$; (2) $48k$ mixed apex-to-core variables \texttt{q\_mix} with $p \in \{1,2\}$, partitioning into $k$ disjoint $48$-variable sets \texttt{q\_mv} ($24$ with $p=1$ and $24$ with $p=2$) summing to $m_v(D) := \crnum_D(\operatorname{star}(v), K_{4,4}[A,B]) = 8 - w_v(D)$; and (3) $28\binom{k}{2}$ star-pair variables \texttt{q\_C} (\texttt{q\_pure} with $0 \in \{p_1, p_2\}$ plus \texttt{q\_mix} with $p=0$), partitioning into $\binom{k}{2}$ disjoint $28$-variable pair sets summing to $c_{uv}(D) := \crnum_D(\operatorname{star}(u), \operatorname{star}(v))$ and overall to $\operatorname{Cr}_k(C) = \sum_{\{u,v\} \subset C} c_{uv}(D)$.
+
+\subsection{Step 2: Self-contained proofs of clause families \texttt{F1}--\texttt{F10}}
+
+\subsubsection{\texttt{F1}: Cyclic-order transitivity, 6-clause ternary links, and \texttt{delta\_var}}
+Cutting $\pi_w$ immediately before $\mathrm{anchor}[w]$ yields a strict total order $\prec_w$ on $\mathrm{lin}[w]$ with $u \prec_w v \iff \tau_D(o_{w,u,v}) = 1$ ($u < v$). For $L_i < L_j < L_k$, clauses \texttt{(-ab, -bc, ac)} and \texttt{(ab, bc, -ac)} (\texttt{run\_cegar:477--484}) express transitivity of $\prec_w$ and $\succ_w$. For any $a < b < c$ in $\mathrm{lin}[v]$ ($a \neq \mathrm{anchor}[v]$), $\ori_D(v;a,b,c) = 1$ iff the $\prec_v$-order of $\{a,b,c\}$ is a cyclic shift of $(a,b,c)$, i.e., one of $(a,b,c)$, $(b,c,a)$, $(c,a,b)$. Table~\ref{tab:f1} checks all $6$ emitted ternary clauses (\texttt{run\_cegar:518--523}) over all $3! = 6$ total orders. Moreover, \texttt{ori\_lit(v,x,y,z)} (\texttt{lines 495--524}) sorts $(x,y,z)$ via adjacent swaps while toggling \texttt{flip}, so total antisymmetry of $\ori_D$ gives $\tau_D(\mathrm{ori\_lit}(v,x,y,z)) = \ori_D(v;x,y,z)$. Finally, for four distinct neighbors $\{x_1,x_2,y_1,y_2\} \subset N(v)$, $\ori_D(v;x_1,x_2,y_1) \neq \ori_D(v;x_1,x_2,y_2)$ iff $x_2$ separates $y_1$ and $y_2$ after $x_1$ in $\pi_v$, i.e., iff $\{x_1,x_2\}$ and $\{y_1,y_2\}$ alternate in $\pi_v$, which is symmetric under the canonicalization in \texttt{run\_cegar:526--539}.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\caption{Verification of the $6$-clause ternary orientation links (\texttt{run\_cegar:518--523}) on all $6$ linear orders (each entry displays a literal satisfied under $\tau_D$; here $\bar{x}$ denotes $\neg x$).}
+\label{tab:f1}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+$\prec_v$-order & $(ab,bc,ac)$ & $\tau_D(\ell)$ & $(\bar{a}\bar{b},\bar{b}\bar{c},\ell)$ & $(ab,bc,\bar{\ell})$ & $(\bar{a}\bar{c},bc,\bar{\ell})$ & $(ac,\bar{b}\bar{c},\ell)$ & $(\bar{a}\bar{b},ac,\ell)$ & $(ab,\bar{a}\bar{c},\bar{\ell})$ \\
+\midrule
+$a \prec b \prec c$ & $(1,1,1)$ & $1$ & $\ell$ & $ab$ & $bc$ & $ac$ & $ac$ & $ab$ \\
+$b \prec c \prec a$ & $(0,1,0)$ & $1$ & $\neg ab$ & $bc$ & $\neg ac$ & $\ell$ & $\neg ab$ & $\neg ac$ \\
+$c \prec a \prec b$ & $(1,0,0)$ & $1$ & $\neg bc$ & $ab$ & $\neg ac$ & $\neg bc$ & $\ell$ & $ab$ \\
+$a \prec c \prec b$ & $(1,0,1)$ & $0$ & $\neg bc$ & $ab$ & $\neg\ell$ & $ac$ & $ac$ & $ab$ \\
+$c \prec b \prec a$ & $(0,0,0)$ & $0$ & $\neg ab$ & $\neg\ell$ & $\neg ac$ & $\neg bc$ & $\neg ab$ & $\neg ac$ \\
+$b \prec a \prec c$ & $(0,1,1)$ & $0$ & $\neg ab$ & $bc$ & $bc$ & $ac$ & $\neg ab$ & $\neg\ell$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{\texttt{F2}: \texorpdfstring{$K_{2,1,1}$}{K(2,1,1)} mixed crossing parity}
+\begin{lemma}
+\label{lem:f2}
+In any good drawing $D$ on $S^2$, for $x_1 < x_2 \in P_p$, $y \in P_{(p+1)\bmod 3}$, $z \in P_{(p+2)\bmod 3}$,
+\[
+  \tau_D\big(q_{\mathrm{mix}}(p,x_1,x_2,y,z)\big) = \XNOR\big(\ori_D(y; z, x_1, x_2),\; \ori_D(z; y, x_1, x_2)\big),
+\]
+satisfying \texttt{add\_xnor2} at \texttt{run\_cegar:548} (\texttt{lines 332--336}).
+\end{lemma}
+\begin{proof}
+Let $N(yz) \subset S^2$ be a small closed regular neighborhood of the simple arc $yz$ avoiding $x_1, x_2$ and all crossings (none of $y x_1, y x_2, z x_1, z x_2$ crosses $yz$ by goodness). Then $\D^2 := S^2 \setminus \inter(N(yz))$ is a closed disk. Traversing $\partial \D^2 = \partial N(yz)$ CCW around the slit $yz$ encounters first the two $y$-attachments $y(x_1), y(x_2)$ in the order of $\pi_y$ starting after $z$ ($y(x_1)$ before $y(x_2)$ iff $\ori_D(y;z,x_1,x_2)=1$), and then the two $z$-attachments $z(x_1), z(x_2)$ in the order of $\pi_z$ starting after $y$ ($z(x_1)$ before $z(x_2)$ iff $\ori_D(z;y,x_1,x_2)=1$). The simple chords $P_1 = (y x_1 \cup x_1 z)\cap \D^2$ and $P_2 = (y x_2 \cup x_2 z)\cap \D^2$ have alternating endpoints on $\partial \D^2$ iff $\ori_D(y;z,x_1,x_2) = \ori_D(z;y,x_1,x_2)$. By the Jordan Curve Theorem on $\D^2$, $|P_1 \cap P_2|$ is odd iff their endpoints alternate; by goodness and Lemma~\ref{lem:c4}, $|P_1 \cap P_2| = \crnum_D(y x_1, z x_2) + \crnum_D(z x_1, y x_2) \in \{0,1\}$, proving the identity.
+\end{proof}
+
+\subsubsection{\texttt{F3}: \texorpdfstring{$K_{2,3}$ / $K_{3,2}$}{K(2,3)/K(3,2)} pure bipartite crossing parity}
+\begin{lemma}
+\label{lem:f3}
+In every good drawing $D$ of $K_{2,3}$ on $\{a_1,a_2\} \times \{b_1,b_2,b_3\}$ on $S^2$, writing $x_{ij} := \crnum_D(\{a_1,a_2\},\{b_i,b_j\}) \in \{0,1\}$,
+\[
+  x_{12} \oplus x_{13} \oplus x_{23} = 1 \oplus \ori_D(a_1; b_1, b_2, b_3) \oplus \ori_D(a_2; b_1, b_2, b_3).
+\]
+\end{lemma}
+\begin{proof}
+Each $P_k := (a_1 b_k) \cup (b_k a_2)$ ($k = 1,2,3$) is a simple arc from $a_1$ to $a_2$, and $|P_i \cap P_j| = x_{ij}$. Removing small disjoint open disks $D(a_1), D(a_2)$ leaves the compact annulus $\mathcal{A} := S^2 \setminus (D(a_1) \cup D(a_2))$ with boundary circles $C_1, C_2$, in which the truncated arcs $P_1', P_2', P_3'$ connect fixed endpoints on $C_1$ to fixed endpoints on $C_2$. For any two proper arcs $P_1', \widetilde{P}_1'$ in $\mathcal{A}$ sharing the same endpoints on $\partial\mathcal{A}$, their mod-$2$ chain difference $z := P_1' + \widetilde{P}_1'$ satisfies $\partial z = 0$ and is thus an \emph{absolute $1$-cycle} in $Z_1(\mathcal{A};\Z_2)$, representing a class $[z] = c\cdot[\alpha] \in H_1(\mathcal{A};\Z_2) \cong \Z_2$ ($c \in \Z_2$, where $[\alpha]$ is the core circle, which maps to $0$ in $H_1(\mathcal{A},\partial\mathcal{A};\Z_2)$). Under the non-degenerate absolute--relative mod-$2$ intersection pairing $\langle\cdot,\cdot\rangle : H_1(\mathcal{A};\Z_2) \times H_1(\mathcal{A},\partial\mathcal{A};\Z_2) \to \Z_2$, every spanning arc $P_j'$ satisfies $\langle[\alpha],[P_j']\rangle = 1$. Hence replacing $P_1'$ by $\widetilde{P}_1'$ shifts $x_{12} \oplus x_{13} \oplus x_{23}$ by $\langle[z],[P_2']\rangle + \langle[z],[P_3']\rangle = c + c \equiv 0 \pmod 2$. By symmetry, the sum mod~$2$ depends only on $\ori_D(a_1;b_1,b_2,b_3)$ and $\ori_D(a_2;b_1,b_2,b_3)$. Evaluating on three meridians between North Pole $a_1$ and South Pole $a_2$ gives $0$ crossings when the two CCW cyclic orders are opposite, and $1$ crossing (after crossing $P_2, P_3$ once near $a_2$) when they agree.
+\end{proof}
+
+\subsubsection{\texttt{F4}: \texorpdfstring{$K_{2,2,1}$}{K(2,2,1)} witness-octahedron parity}
+Applying Lemma~\ref{lem:f3} to the $K_{2,3}$ subgraph between $\{x_1, x_2\} \subset P_{p_1}$ and $\{y_1, y_2, w\} \subset P_{p_2} \cup P_{p_3}$ ($p_1 < p_2$, $p_3 = 3-p_1-p_2$) decomposes its three $C_4$ crossing indicators into $q_{\mathrm{pure}}(p_1,p_2,x_1,x_2,y_1,y_2)$ and the two mixed indicators $q_{m1}, q_{m2}$ (selected via the branch \texttt{if p2 == (p1 + 1) \% 3} at \texttt{run\_cegar:561--566, 587--592}), yielding
+\[
+  \tau_D(q_{\mathrm{pure}}) = \XNOR\big(\ori_D(x_1;y_1,y_2,w),\, \ori_D(x_2;y_1,y_2,w)\big) \oplus \tau_D(q_{m1}) \oplus \tau_D(q_{m2}),
+\]
+matching \texttt{\_encode\_crossings} (\texttt{lines 553--573}) and \texttt{add\_witness\_eq} (\texttt{lines 583--595}) identically.
+
+\begin{remark}[Single-axis witnesses under $B \leftrightarrow C$ swap]
+\label{rem:best-axis}
+In \path{verifiers/verify_upstream_zero_atlas6_lrat.py} (Sections~2, 3 \texttt{k244\_best}, and 4C), \texttt{add\_best\_witness\_eqs} enforces \texttt{F4} for all witnesses $w$ along a single axis while symmetry breaking may swap $B \leftrightarrow C$. Because \texttt{F4} holds simultaneously on \emph{all three} axes in every actual good drawing $D$, the normalized good drawing $D^*$ satisfies every emitted single-axis witness clause.
+\end{remark}
+
+\subsubsection{\texttt{F5}: \texorpdfstring{$K_{3,3}$}{K(3,3)} odd crossing parity}
+\label{sec:f5}
+In Section~2 of \texttt{verify\_k446}, \texttt{verify\_k445}, and \texttt{verify\_k445\_f6}, all $16$ $K_{3,3}$ subgraphs of $K_{4,4}$ satisfy $\bigoplus_{Q \subset A_3 \times B_3} x(Q) = 1$~\cite{Kle,Tut}. Self-contained proof: isotop the $6$ vertices of $D$ on $S^2$ to the vertices of the standard $1$-crossing drawing $D_{\mathrm{std}}$ of $K_{3,3}$ and deform each edge $e = ab$ one by one rel endpoints by a generic piecewise-linear homotopy on simply connected $S^2$. Reidemeister~II shifts the count $I$ of independent crossings by $\pm 2$; Reidemeister~III, self-crossings, and local sweeps across $a$ or $b$ shift $I$ by $0$; and sweeping $e = ab$ across any non-incident vertex $v \notin \{a,b\}$ toggles the crossing parity of $e$ with all three edges incident to $v$, of which one is adjacent to $e$ and exactly \emph{two} are independent of $e$, shifting $I$ by $\pm 2 \equiv 0 \pmod 2$. Hence $I(D) \equiv I(D_{\mathrm{std}}) = 1 \pmod 2$, and Lemma~\ref{lem:c4} identifies $I(D)$ with $\sum_{Q \subset A_3 \times B_3} x(Q)$.
+
+\subsubsection{\texttt{F6}: Jordan-Curve Lemma J1 (\texttt{s2-j1})}
+\begin{lemma}[Lemma J1]
+\label{lem:j1}
+Let $D$ be any good drawing of $K_{2,2,2}$ on $S^2$ with parts $A = \{a_1,a_2\}$, $B = \{b_1,b_2\}$, $C = \{c_1,c_2\}$. If all $12$ mixed $K_{2,1,1}$ crossing indicators vanish ($p_{\mathrm{mix}} = 0$), then the three pure $K_{2,2}$ crossing indicators satisfy $p_{AB} = p_{AC} = p_{BC}$ (equivalently $p_{\mathrm{pure}} \in \{0,3\}$). Consequently, all $5$ guarded clauses per $K_{2,2,2}$ emitted by \texttt{add\_lemma\_j1\_all} (\texttt{run\_cegar:597--620}) hold under $\tau_D$.
+\end{lemma}
+\begin{proof}
+Suppose $p_{\mathrm{mix}} = 0$. We verify both regimes $p_{AB} = 0$ and $p_{AB} = 1$ explicitly (note either regime alone already suffices by $S_3$ symmetry of parts):
+\begin{itemize}
+  \item \emph{Case $p_{AB} = 0$ (forces $p_{AC} = p_{BC} = 0$):} By goodness, $\Gamma := (a_1,b_1,a_2,b_2)$ is an embedded simple closed curve on $S^2$, separating $S^2 \setminus \Gamma = R_1 \sqcup R_2$ into two open disks. For $k \in \{1,2\}$, every edge from $c_k$ to $A \cup B$ is disjoint from $\inter(\Gamma)$ (adjacent edges do not cross; non-adjacent pairs with $\Gamma$ are mixed pairs, which have $0$ crossings). Hence each open star $\operatorname{star}^\circ(c_k)$ lies inside a single disk $R_1$ or $R_2$. If $c_1, c_2$ lie in opposite disks, then $\operatorname{star}^\circ(c_1) \cap \operatorname{star}^\circ(c_2) = \emptyset$, forcing $p_{AC} = p_{BC} = 0$. If both lie in the same disk $R_1$, then the simple chord $\sigma := (b_1 c_1) \cup (c_1 b_2)$ splits $\overline{R_1}$ into two closed disks $U_1, U_2$ bounded by the $4$-cycles $J_1 := (b_1, c_1, b_2, a_1, b_1)$ and $J_2 := (b_1, c_1, b_2, a_2, b_1)$, with $a_2 \notin U_1$ and $a_1 \notin U_2$. By goodness $c_2 \notin \sigma$, so $c_2 \in \inter(U_i)$ for some $i \in \{1,2\}$. Then the edge $c_2 a_{3-i} \in E(A,C)$ joins $c_2 \in \inter(U_i)$ to $a_{3-i} \notin U_i$, so by the Jordan Curve Theorem it must cross $J_i$; yet all four edges of $J_i$ lie in $E(B,C) \cup E(A,B)$ and are mixed with $c_2 a_{3-i}$, contradicting $p_{\mathrm{mix}} = 0$.
+  \item \emph{Case $p_{AB} = 1$ (forces $p_{AC} = p_{BC} = 1$):} By Lemma~\ref{lem:c4}, $K_{2,2}[A,B]$ has a unique crossing $x$, say $(a_1 b_1) \cap (a_2 b_2) = \{x\}$. Planarizing $K_{2,2}[A,B]$ ($V=5, E=6$) gives $F=3$ faces: two $3$-gons (each missing two vertices of $A \cup B$) and one open disk face $F_3$ whose closed-disk lift $\D^2 \to \overline{F_3}$ places $(a_1, a_2, b_1, b_2)$ cyclically on $\partial\D^2$ (with $a_1, a_2$ adjacent and $b_1, b_2$ adjacent). Because $p_{\mathrm{mix}} = 0$, both stars $\operatorname{star}(c_1), \operatorname{star}(c_2)$ lift into $\D^2$, where $\operatorname{star}(c_1)$ splits $\D^2$ into four sectors $R_{AA}, R_{AB}, R_{BB}, R_{BA}$. Placing $c_2 \in R_{AA}$ forces $(c_2 b_1)$ to cross $(c_1 a_1)$ or $(c_1 a_2)$ (contradicting $p_{\mathrm{mix}}=0$), and symmetrically $c_2 \notin R_{BB}$; placing $c_2 \in R_{AB}$ (or $R_{BA}$) forces $(c_2 a_1)$ to cross $(c_1 a_2)$ ($p_{AC} = 1$) and $(c_2 b_2)$ to cross $(c_1 b_1)$ ($p_{BC} = 1$).
+\end{itemize}
+In \texttt{run\_cegar:613--618}, setting $\tau_D(m_{\mathrm{nz}}) := \bigvee_{q \in \mathrm{mix12}} \tau_D(q)$ satisfies \texttt{[-m\_nz] + mix12} and all four clauses \texttt{(-pAB,pAC,m\_nz)}, \texttt{(pAB,-pAC,m\_nz)}, \texttt{(-pAC,pBC,m\_nz)}, \texttt{(pAC,-pBC,m\_nz)} in both cases $\tau_D(m_{\mathrm{nz}}) = 1$ and $\tau_D(m_{\mathrm{nz}}) = 0$.
+\end{proof}
+
+\subsubsection{\texttt{F7}: \texorpdfstring{$K_{4,4}$}{K(4,4)} symmetry group (\texorpdfstring{$|G|=2{,}304$}{|G|=2304}), orbit exhaustiveness, and \texttt{pin\_ab\_orbit}}
+The group $G = ((S_4 \times S_4) \rtimes C_2) \times C_2$ of order $24 \cdot 24 \cdot 2 \cdot 2 = 2{,}304$ acts on good drawings of $K_{k,4,4}$ by permuting $A$, permuting $B$, optionally swapping $A \leftrightarrow B$, and optionally reflecting $S^2$, while fixing $C$ pointwise. Every $g \in G$ preserves goodness, $X_{AB}$, every $m_v$ ($v \in C$), and every $c_{uv}$ ($\{u,v\} \subset C$). In \texttt{get\_rot\_aut} (\texttt{verify\_k446:284--312}), under \texttt{swap == 1}, \texttt{pA} maps old $B$-indices to new $A$-indices and \texttt{pB} maps old $A$-indices to new $B$-indices, so appending \texttt{(pi\_b, pi\_a, 1)} matches \texttt{map\_x\_mask}'s swap indexing at \texttt{line 242} identically. Section~2 of \texttt{verify\_k446}, \texttt{verify\_k445}, and \texttt{verify\_k445\_f6} certifies exactness by checking the orbit-stabilizer identity $\sum_{i=1}^{875} |G|/|\Aut(r_A^{(i)}, r_B^{(i)})| = 6^8 = 1{,}679{,}616$, solving the $64 \times 36$ $\F_2$ system from \texttt{F3} and \texttt{F5} (rank~$27$, nullity~$9$, $512$ solutions per rotation orbit; zero solutions with $w_1 \le 3$), verifying every particular solution and nullspace basis vector directly, and confirming \texttt{covered\_counts[w] == raw\_counts[w]} under $\Aut(r_A, r_B)$. For the normalized good drawing $D' = g \cdot D$ matching representative $(r_A, r_B, x)$, every unit clause in \texttt{pin\_ab\_orbit} fixes \texttt{ori\_lit} to \texttt{triple\_ori\_1} and \texttt{q\_pure[(1,2,...)]} to bit $x$, hence evaluates to~$1$ under $\tau_{D'}$.
+
+\begin{remark}[Defensive $w_2 \ge 1$ supersets]
+Although Lemma~\ref{lem:c4} forces $w_2(D) = 0$ identically (so $X_{AB}(D) = w_1(D)$), \texttt{verify\_k446:893--912} additionally verifies monotonicity for $(w_1, w_2 \ge 1)$ with $w_1 + 2w_2 \le 9$, and \texttt{verify\_k445\_f6:458} additionally certifies $w_1 \in \{4,6,8\}$ alongside $w_1 = 10$. Both are strictly defensive supersets that only strengthen soundness.
+\end{remark}
+
+\subsubsection{\texttt{F8}: Complete symmetry-breaking audit (\texttt{add\_lex\_le}, \texttt{lim\_sym = 3}, and stabilizer \texorpdfstring{$H$}{H})}
+Every symmetry-breaking call across all five shipped scripts falls into one of two lossless mechanisms:
+\begin{enumerate}
+  \item \textbf{Single-part equal-weight lexicographic ordering (\texttt{verify\_k446}, \texttt{verify\_k445}, \texttt{verify\_k445\_f6}):} With $(A,B)$ pinned to $(r_A, r_B, x)$, every $v \in C = \mathrm{parts}[0]$ shares the exact same neighbor list $A + B$, anchor $A[0]$, and $21$-bit vector \texttt{v\_ovars[v]}. Permuting any subset $S \subseteq C$ whose vertices share identical unary weight bounds and identical role in all global/pairwise constraints leaves $(r_A, r_B, x)$ and all constraints invariant while simply permuting the $21$-bit vectors \texttt{v\_ovars[v]} ($v \in S$). Sorting them lexicographically within each contiguous equal-weight block of non-increasing \texttt{ws} satisfies every \texttt{add\_lex\_le(v\_ovars[i], v\_ovars[i+1])} call. Crucially, in \texttt{build\_k445\_enc} (\texttt{verify\_k445:785--788}), setting \texttt{lim\_sym = 3 if deg4\_max is not None else 4} restricts $i \in \{0,1,2\}$ so vertex $c_4$ (carrying the asymmetric degree cap $\deg_5(c_4) \le 12$) is \emph{never} coupled to any other vertex.
+  \item \textbf{Necklace case split, stabilizer $H$, and \texttt{pair\_exact} (\path{verifiers/verify_upstream_zero_atlas6_lrat.py}):} On $K_{m,4,4}$ ($m \in \{1,2,4\}$) with $B \leftrightarrow C$-symmetric, reflection-invariant constraints $\mathcal{C}$ and part-$0$ automorphism subgroup $\Gamma_A \le \Sym(A)$:
+  \begin{itemize}
+    \item If $\Gamma_A$ acts transitively on $A$ (\texttt{vt = True}: Sec.~2 and Sec.~4C Cases 1--3), choose $v_0 \in A$ minimizing $\alt(v) = \sum \delta_v$ and relabel $v_0 \mapsto \mathrm{parts}[0][0]$, ensuring $\alt(v) \ge \alt(v_0) \ge \mathrm{min\_alt}$ for all $v \in A \setminus \{v_0\}$; when \texttt{vt = False} (Sec.~4C Case 4, $c=(4,4,4,4,4,5)$), \texttt{line 807} sets \texttt{min\_alt = 0}. Relabeling $B, C$ (with optional $B \leftrightarrow C$ swap and reflection) places $\pi_{v_0}$ at one of the $7$ canonical color-swap+dihedral necklaces (or $8$ dihedral necklaces in Sec.~3).
+    \item Let $H := \{\mathrm{id}\} \cup H_{\mathrm{enum}}$ be the full finite stabilizer group of $\pi_{v_0} = \mathrm{seq}$ fixing $A$ pointwise, where $H_{\mathrm{enum}}$ consists of the non-identity pairs $(\mathrm{vmap}, \mathrm{mirror})$ enumerated in \texttt{verify\_upstream:200--220} and \texttt{run\_cegar:663--684} (both omit $\mathrm{id}$ via \texttt{lines 218--220} and \texttt{682--684} because $\mathbf{v} \le_{\mathrm{lex}} \mathbf{v}$ holds tautologically). Moving each label $u \in B \sqcup C$ to the geometric site of $\mathrm{vmap}[u]$ after optional sphere reflection preserves $\pi_{v_0} = \mathrm{seq}$ and transforms \texttt{X\_lits} entry-by-entry into $\mathrm{tau\_lits}_h$; picking the lexicographic minimizer $D_2 \in H \cdot D_1$ satisfies \texttt{add\_lex\_le(X\_lits, tau\_lits)} for every $h \in H_{\mathrm{enum}}$.
+    \item Because $\pi_{v_0}$ and \texttt{X\_lits} mention only $\{v_0\} \cup B \cup C$ and \emph{no} vertex of $A \setminus \{v_0\}$, post-applying $\Stab_{\Gamma_A}(v_0)$ sorts \texttt{v\_ovars[a]} ($a \in A \setminus \{v_0\}$) without disturbing $\pi_{v_0}$ or \texttt{X\_lits}: $S_{\{1,2,3\}}$ on $(4,4,4,4,4,4)$, trivial $\{\mathrm{id}\}$ on $(3,4,5,5,4,3)$, $\langle(1\;2)\rangle$ on $(3,3,6,6,3,3)$, and $\langle(2\;3)\rangle$ on $(4,4,4,4,4,5)$ (\texttt{verify\_upstream:242--258}).
+  \end{itemize}
+\end{enumerate}
+
+\subsubsection{\texttt{F10}: Inductive soundness of totalizers, \texttt{add\_lex\_le}, and global \texttt{k\_tot}}
+Under $\tau_D$ from Table~\ref{tab:taud}:
+\begin{itemize}
+  \item \textbf{\texttt{add\_atmost\_totalizer(lits, b)} (\texttt{run\_cegar:338--383}):} Suppose $\sum_{\ell \in \mathrm{lits}} \tau_D(\ell) \le b$. At any internal node splitting $\mathrm{sub} = L \sqcup R$ with sums $S_L + S_R = S_{\mathrm{sub}}$: for $1 \le s = i + j \le b$, if \texttt{left[i-1]} (when $i>0$) and \texttt{right[j-1]} (when $j>0$) are true, then $S_{\mathrm{sub}} = S_L + S_R \ge i + j = s$, so \texttt{out[s-1]} is true; for $i + j = b + 1$, having both true would yield $S_{\mathrm{sub}} \ge b + 1$, contradicting the global bound.
+  \item \textbf{\texttt{add\_atleast\_totalizer(lits, b)} (\texttt{run\_cegar:385--425}):} Suppose $\sum_{\ell \in \mathrm{lits}} \tau_D(\ell) \ge b$. At any internal node with $la = \min(|L|,b)$, $lb = \min(|R|,b)$, $lc = \min(la+lb,b)$ and $i + j = k < lc$: if $\tau_D(\mathrm{out}[k]) = 1$, then $S_L + S_R \ge i + j + 1$, so WLOG $S_L \ge i + 1$. Then $i < |L|$ and $i \le k < b$, giving $i < la$, so \texttt{left[i]} is present in the clause and equals~$1$. At the root, $S_{\mathrm{lits}} \ge b$ satisfies \texttt{(root[b-1],)}.
+  \item \textbf{\texttt{add\_lex\_le(xs, ys)} (\texttt{run\_cegar:427--445}):} When $\tau_D(xs) \le_{\mathrm{lex}} \tau_D(ys)$, if $\tau_D(\mathrm{prev\_eq}) = 1$ (or $i=0$), then $xs[:i] = ys[:i]$, forbidding $(xs[i], ys[i]) = (1,0)$ (satisfying \texttt{(-prev\_eq,-x,y)}); whenever $xs[i] = ys[i]$, $\tau_D(\mathrm{eq}_i) = 1$, satisfying both equality-propagation clauses.
+  \item \textbf{Global \texttt{k\_bound}/\texttt{k\_tot}:} In every \texttt{build\_k*44\_enc} caller, \texttt{all\_q} is the disjoint union of the pinned $K_{4,4}$ core ($w_1$), the apex-to-core sets ($\le \sum_i(8-w_i)$), and \texttt{q\_C} ($\le \mathrm{cr\_max}$), so $\sum \mathrm{all\_q} \le k_{\mathrm{tot}}$. In \texttt{verify\_upstream}, Secs.~2 and 4C pass $9999 > |\mathrm{all\_q}|$, Sec.~3 \texttt{k144} tests $\crnum \le 11$ directly, and Sec.~3 \texttt{k244} passes $(\mathrm{ea\_max} \text{ or } 400) + x_{BC,\max} + m_{A,\max} \ge \sum \mathrm{all\_q}$ (since $|q_A| = 28 < 400$).
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Code-line traceability mapping \texttt{F1}--\texttt{F11} and the LRAT gate to all five verifier modules under \texttt{verifiers/}: \texttt{rcc} = \texttt{run\_\allowbreak{}cegar\_\allowbreak{}cadical\_\allowbreak{}harborth.py}, \texttt{up} = \texttt{verify\_\allowbreak{}upstream\_\allowbreak{}zero\_\allowbreak{}atlas6\_\allowbreak{}lrat.py}, \texttt{v6} = \texttt{verify\_\allowbreak{}k446\_\allowbreak{}exact\_\allowbreak{}classical\_\allowbreak{}124\_\allowbreak{}unconditional\_\allowbreak{}lrat.py}, \texttt{v5} = \texttt{verify\_\allowbreak{}k445\_\allowbreak{}exact\_\allowbreak{}classical\_\allowbreak{}92\_\allowbreak{}unconditional\_\allowbreak{}lrat.py}, \texttt{vf6} = \texttt{verify\_\allowbreak{}k445\_\allowbreak{}f6\_\allowbreak{}lrat.py}.}
+\label{tab:trace}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+Family & Mathematical role & Exact file and line numbers \\
+\midrule
+\texttt{F1} & Transitivity, 6-clause \texttt{t\_var}, \texttt{ori\_lit}, \texttt{delta\_var} & \texttt{rcc:468--484, 495--539} \\
+\texttt{F2} & $K_{2,1,1}$ mixed XNOR parity & \texttt{rcc:332--336, 542--551} \\
+\texttt{F3} & 48 $K_{2,3}$/$K_{3,2}$ $\F_2$ parity eqs & \texttt{v6:386--404, 466--474}; \texttt{v5:528--546, 606--614}; \texttt{vf6:385--403, 464--472} \\
+\texttt{F4} & $K_{2,2,1}$ witness-octahedron parity & \texttt{rcc:553--595}; \texttt{v6:580--586}; \texttt{v5:700--707}; \texttt{vf6:566--572, 594--600}; \texttt{up:142--158, 338, 389, 400--403, 767} \\
+\texttt{F5} & 16 $K_{3,3}$-odd $\F_2$ parity eqs & \texttt{v6:405--413, 475}; \texttt{v5:547--555, 615}; \texttt{vf6:404--412, 473} \\
+\texttt{F6} & Lemma~J1 (\texttt{s2-j1}) guarded clauses & \texttt{rcc:597--620}; \texttt{v6:587}; \texttt{v5:708}; \texttt{vf6:573, 601}; \texttt{up:339, 390, 404, 769} \\
+\texttt{F7} & $|G|=2{,}304$ orbits \& \texttt{pin\_ab\_orbit} & \texttt{v6:211--383, 460--518, 545--560}; \texttt{v5:356--526, 601--656, 682--697}; \texttt{vf6:215--383, 458--515, 533--548} \\
+\texttt{F8} & Equal-weight lex, \texttt{lim\_sym=3}, $H$, \texttt{pair\_exact} & \texttt{v6:576--579}; \texttt{v5:724--725, 743--746, 764--766, 785--788}; \texttt{vf6:564--565, 590--593}; \texttt{up:127--139, 170--258, 337, 388, 399, 748--766, 803--808}; \texttt{rcc:287--308, 622--704} \\
+\texttt{F9} & $c_{ij}\ge 1$ \& $\deg_5(c_4)\le 12$ in $K_{4,4,5}$ & \texttt{v5:799--816, 909--918, 1417--1480}; (\texttt{v6:875--878} for $K_{4,4,6}$) \\
+\texttt{F10} & Totalizers, \texttt{add\_lex\_le}, \texttt{k\_tot} & \texttt{rcc:326--445, 493}; \texttt{v6:564--596}; \texttt{v5:712--816}; \texttt{vf6:552--610}; \texttt{up:336--410, 765--787} \\
+\texttt{F11} & $C_8$ slot, $K_4$ LP, $S_3$ copos., dual LPs & \texttt{up:263--328, 415--458, 611--745}; \texttt{v6:744--1120}; \texttt{v5:1173--1615}; \texttt{vf6:761--1010} \\
+\texttt{LRAT} & Exact-line \texttt{c/s VERIFIED}, rc $= 0$ & \texttt{NOT VERIFIED} absent on \texttt{stdout} (\texttt{v6:623}, \texttt{v5:861}, \texttt{vf6:637}) and \texttt{stdout+stderr} (\texttt{up:94--97}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The remaining reduction families \texttt{F9} (Reversed-Pair Peeling and $\deg_5(c_4) \le 12$) and \texttt{F11} (upstream tables, $K_{4,4,4}$ $S_3$ closure, weight monotonicity, lossless tuple clamping, and pure-integer dual LP certification) are proved directly within Sections~\ref{sec:k444}--\ref{sec:k445} where each theorem is assembled.
+
+%=============================================================================
+\section{Unconditional Proof of \texorpdfstring{$\crnum(K_{4,4,4}) = 60$}{cr(K(4,4,4)) = 60} and Zero-\texttt{atlas6} Upstream Bounds}
+\label{sec:k444}
+%=============================================================================
+
+All upstream tables and Theorem~\ref{thm:k444} are certified end-to-end without loading \texttt{atlas6.json} by \path{verifiers/verify_upstream_zero_atlas6_lrat.py} ($216/216$ \texttt{lrat-check} proofs, $6.08$\,GiB LRAT [$6{,}376{,}383$\,KiB], $286.9$\,s on $2$ cores).
+
+\subsection{Explicit 12-point integer 3D spherical geodesic witness \texorpdfstring{$D_{60}$}{D60}}
+Place the $12$ vertices of $K_{4,4,4}$ at the radial projections onto $S^2$ of:
+\begin{align*}
+  A &= \{(103,57,10000),\ (-109,-61,10001),\ (97,-73,-10002),\ (-113,67,-10003)\}, \\
+  B &= \{(10004,131,41),\ (10005,-127,-43),\ (-10006,137,-37),\ (-10007,-139,47)\}, \\
+  C &= \{(53,10008,149),\ (-59,10009,-151),\ (61,-10010,-157),\ (-67,-10011,163)\},
+\end{align*}
+with each of the $48$ edges drawn as the unique shortest great-circle arc. Section~4A of \texttt{verify\_upstream\_zero\_atlas6\_lrat.py} verifies in exact integer cross/dot arithmetic that all vertex pairs are non-collinear, all $4$-vertex configurations are non-coplanar, no two edges cross twice, all crossing rays are pairwise distinct (zero triple crossings), and $\crnum(D_{60}) = 60$ (with $E_A = W_A = E_{AB} = E_{AC} = F_{BC} = 0$). Section~4A likewise verifies exact integer geodesic witnesses $D_{\mathrm{id2}}(2,1)$ attaining $(E_A, W_A) = (12, 16)$ and $D_{\mathrm{id2}}(2,2)$ attaining $(E_A, W_A) = (48, 32)$, both hitting $3 W_A^2 = 64 E_A$ with equality.
+
+\subsection{Zero-\texttt{atlas6} \texorpdfstring{$C_8$}{C8} slot-topology scan and pure \texttt{s2-j1} curves \texorpdfstring{$\Phi_{\mathrm{free}}$, $\Phi_{\mathrm{j1}}$}{Phi\_free, Phi\_j1}}
+For any good drawing $D$ of $K_{m,4,4}$ with tripartition $(A, B, C)$ ($|A|=m$, $|B|=|C|=4$, $Y = B \sqcup C$), write $X_{BC} = 4 + F_{BC}$, $\operatorname{Cr}_A = Z(m,8) + E_A$, $M_A = \sum_{u \in A} m_u$, and $W_A = 8m - M_A = \sum_{u \in A} w_u$ ($w_u = 8 - m_u \le 8$), so $\crnum(D) = H(m,4,4) + E_A + F_{BC} - W_A$.
+
+\begin{proposition}[$C_8$ slot-topology bound and zero-\texttt{atlas6} $\Phi_{\mathrm{free}}(2) = 0$]
+\label{prop:c8}
+In every good drawing $D$ of $K_{2,4,4}$ on $S^2$ with $E_A(D) = E \in \{0,\dots,12\}$ (and $X_{BC}$ unconstrained), $W_A(D) \le W_{\mathrm{slot}}(E)$, where
+\[
+  W_{\mathrm{slot}}(0..12) = [0,\, 0,\, 0,\, 1,\, 2,\, 4,\, 5,\, 6,\, 8,\, 11,\, 14,\, 15,\, 16].
+\]
+In particular, $E_A(D) \le 2 \implies W_A(D) \le 0$ with zero SAT and zero \texttt{atlas6.json}.
+\end{proposition}
+\begin{proof}
+Orient all $8$ edges of $\operatorname{star}(a_0)$ from $a_0$ to $Y$ (BLUE) and all $8$ edges of $\operatorname{star}(a_1)$ from $Y$ to $a_1$ (RED), and apply the orientation-preserving planar smoothing at each of the $E$ crossings between $\operatorname{star}(a_0)$ and $\operatorname{star}(a_1)$ (\path{docs/upstream/PROOF_KLMN_KCROSSING_DELETION_AMPLIFICATION_PURE.md}, Lemma~2a). This produces $8$ internally disjoint $a_0$--$a_1$ paths $\widetilde{P}_0,\dots,\widetilde{P}_7$ bounding $8$ cyclic faces $F_0,\dots,F_7$, plus $L \ge 0$ disjoint closed loops each lying inside some $F_r$. Assigning each $y \in Y$ to slot $r \in \Z_8$ (with slot counts $M_r \ge 0$, $\sum M_r = 8$), BLUE--RED switch conservation forces $M_r - 1 = \phi_{r-1} - \phi_r$ for integer face fluxes satisfying $\sum_{r=0}^7 |\phi_r| \le E$; hence $\phi_r = \phi_0 + p_r$ ($p_0 = 0$, $p_r = p_{r-1} + 1 - M_r$) satisfies
+\[
+  \mathrm{min\_flux}(M) := \sum_{r=0}^7 |p_r - \operatorname{median}(p)| = \min_{\phi_0 \in \Z} \sum_{r=0}^7 |p_r - \phi_0| \le E.
+\]
+Moreover, every edge $bc \in E(B,C)$ crosses $\operatorname{star}(a_0) \cup \operatorname{star}(a_1)$ at least $D_8(\operatorname{slot}(b), \operatorname{slot}(c)) := \max(0, \dist_{C_8}(\operatorname{slot}(b), \operatorname{slot}(c)) - 1)$ times. Section~1 of \texttt{verify\_upstream\_zero\_atlas6\_lrat.py} (\texttt{lines 263--328}) exhaustively evaluates all $748$ dihedral-canonical slot vectors (placing $\max(M)$ at slot $0$ with $M_1 \ge M_7$, covering all $440$ dihedral orbits) and all balanced $(B,C)$ assignments per slot vector, certifying $W_{\mathrm{slot}}(0..12)$.
+\end{proof}
+
+Next, Section~2 of \texttt{verify\_upstream\_zero\_atlas6\_lrat.py} certifies $84/84$ pure \texttt{s2-j1} LRAT proofs ($12$ values $E = 0..11$ across all $7$ color-swap+dihedral $(4,4)$ necklaces) giving $\Phi_{\mathrm{free}}^{\mathrm{j1}}(0..12) = [0,0,1,1,2,3,4,5,7,10,11,13,16]$. Intersecting with Proposition~\ref{prop:c8} replaces the sole legacy \texttt{atlas6} entry at $E = 2$ and yields the completely zero-\texttt{atlas6} $X_{BC}$-free upper-bound curve:
+\[
+  \Phi_{\mathrm{free}}(0..12) = [0,\, 0,\, 0,\, 1,\, 2,\, 3,\, 4,\, 5,\, 7,\, 10,\, 11,\, 13,\, 16].
+\]
+Section~3 then certifies $104/104$ pure \texttt{s2-j1} LRAT proofs across all $8$ dihedral $(4,4)$ necklaces:
+\begin{enumerate}
+  \item $8/8$ LRAT proofs of $\crnum(K_{1,4,4}) \ge 12$, implying the single-apex cap $w_v = 8 - m_v \le X_{BC} - 4 = F_{BC}$ (and hence $W_A \le 2 F_{BC}$ on $K_{2,4,4}$);
+  \item $8/8$ LRAT proofs of $(E_A \le 4, F_{BC} \le 1, W_A \ge 2)$ UNSAT;
+  \item $88/88$ LRAT proofs of $11$ coupled Pareto cells (including $(\text{all } E_A, F_{BC} \le 11, W_A \ge 16)$ UNSAT), yielding the certified coupled $K_{2,4,4}$ upper-bound table $\Phi_{\mathrm{j1}}[F][E]$ in Table~\ref{tab:phij1}.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Certified zero-\texttt{atlas6} coupled $K_{2,4,4}$ upper-bound table $\Phi_{\mathrm{j1}}[F][E]$ ($104 + 84$ LRATs + $C_8$ slot scan).}
+\label{tab:phij1}
+\begin{tabular}{@{}crrrrrrrrrrrrr@{}}
+\toprule
+$F \backslash E$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ & $10$ & $11$ & $12$ \\
+\midrule
+$0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ \\
+$1$ & $0$ & $0$ & $0$ & $1$ & $1$ & $2$ & $2$ & $2$ & $2$ & $2$ & $2$ & $2$ & $2$ \\
+$2$ & $0$ & $0$ & $0$ & $1$ & $2$ & $3$ & $4$ & $4$ & $4$ & $4$ & $4$ & $4$ & $4$ \\
+$3$ & $0$ & $0$ & $0$ & $1$ & $2$ & $3$ & $4$ & $4$ & $5$ & $6$ & $6$ & $6$ & $6$ \\
+$4$ & $0$ & $0$ & $0$ & $1$ & $2$ & $3$ & $4$ & $4$ & $5$ & $6$ & $7$ & $7$ & $8$ \\
+$5$ & $0$ & $0$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $7$ & $8$ & $8$ & $8$ & $8$ \\
+$6$ & $0$ & $0$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $7$ & $8$ & $8$ & $8$ & $8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The \texorpdfstring{$K_4$}{K4} Matching LP, sector-excess copositivity, and the 5-step \texorpdfstring{$S_3$}{S3} proof of Theorem~\ref{thm:k444}}
+\begin{proof}[Proof of Theorem~\ref{thm:k444}]
+The upper bound $\crnum(K_{4,4,4}) \le 60$ is established by $D_{60}$. For the lower bound, let $D$ be any good drawing of $K_{4,4,4}$ on $S^2$ with pair-crossing vector $c = (c_{01}, c_{02}, c_{03}, c_{12}, c_{13}, c_{23})$ on $A$ ($\sum c_e = 24 + E_A$). By $\Phi_{\mathrm{free}}$, every pair satisfies $w_i + w_j \le \Phi_{\mathrm{free}}(c_{ij})$ (capped at $16$ for $c_{ij} \ge 12$), yielding the $K_4$ Matching LP upper bound
+\begin{align*}
+  W_A \le \min\Bigl\{
+    &\Phi_{\mathrm{free}}(c_{01})+\Phi_{\mathrm{free}}(c_{23}),\;
+     \Phi_{\mathrm{free}}(c_{02})+\Phi_{\mathrm{free}}(c_{13}),\;
+     \Phi_{\mathrm{free}}(c_{03})+\Phi_{\mathrm{free}}(c_{12}), \\
+    &\min_{|T|=3}\Bigl\lfloor \frac{16 + \sum_{e \subset T}\Phi_{\mathrm{free}}(c_e)}{2}\Bigr\rfloor
+  \Bigr\}
+\end{align*}
+and the double-counting bound $W_A \le \lfloor \frac{1}{3}\sum_e \Phi_{\mathrm{free}}(c_e) \rfloor$. Section~4B (\texttt{verify\_upstream:611--705}) exhaustively scans all $E_A \in \{0..16\}$ via the exact non-negative triangle-excess parameterization $(t_0, t_1, t_2, t_3)$ ($\sum t_i = 2 E_A$, since $\operatorname{Cr}_3 \ge Z(3,8)=12$) and runs an exact DP for $E_A \in \{17..48\}$, certifying:
+\begin{itemize}
+  \item $W_{\mathrm{ub}}(0..16) = [4,4,4,5,5,5,7,7,10,11,11,13,16,16,16,16,16]$;
+  \item $3 W_{\mathrm{ub}}(E)^2 \le 64 E$ (strict except at $E \in \{12,48\}$) and $W_{\mathrm{ub}}(E) - E \le 4$ for all $E \in \{1..48\}$, yielding the uncoupled continuation $\operatorname{Cr}_4(S) \ge 24 + \max(17, \lceil 3 W_4^2 / 64 \rceil)$ for $W_4 \ge 17$;
+  \item At $E_A = 0$, only three canonical profiles admit $W_{\mathrm{ub}} \ge 1$: $(3,3,6,6,3,3)$, $(3,4,5,5,4,3)$, and $(4,4,4,4,4,4)$. Section~4C refutes all three ($21/21$ pure Tier-1 LRATs, \texttt{lines 796--798}), proving $W_A \le 0$ at $E_A = 0$ ($W_{\mathrm{ub}}^{\mathrm{full}}[0] = 0$).
+\end{itemize}
+
+Now suppose for contradiction that $\crnum(D) \le 59$. Write $X_{AB} = 4 + E_{AB}$, $X_{AC} = 4 + E_{AC}$, $X_{BC} = 4 + F_{BC}$, and $\operatorname{Cr}_A = 24 + E_A$, $\operatorname{Cr}_B = 24 + E_B$, $\operatorname{Cr}_C = 24 + E_C$. Summing $\operatorname{Cr}_A + \operatorname{Cr}_B + \operatorname{Cr}_C$ counts each pure bipartite crossing twice and each mixed crossing once, giving $\operatorname{Cr}_A + \operatorname{Cr}_B + \operatorname{Cr}_C = \crnum(D) + (X_{AB} + X_{AC} + X_{BC})$, or identically
+\begin{equation}
+\label{eq:s3-id}
+  \crnum(D) - 60 = (E_A + E_B + E_C) - (E_{AB} + E_{AC} + F_{BC}) \le -1.
+\end{equation}
+By the $2\times 2$ sector-excess copositivity bounds (\path{docs/upstream/PROOF_MULTI_APEX_TWIN_CLONING_SEMICIRCLE_CAP_AND_SLOT_FLUX_PURE.md}, Corollary~2.1 and Theorem~2, proved purely from Kleitman~1970 and weighted blow-up), any counterexample with $\crnum(D) \le 59$ satisfies $E_{AB}, E_{AC}, F_{BC} \ge 1$ and $W_A \le \lfloor 2\sqrt{E_{AB} F_{BC}} \rfloor + \lfloor 2\sqrt{E_{AC} F_{BC}} \rfloor$. Five steps close the proof (\texttt{verify\_upstream:706--739}):
+\begin{enumerate}
+  \item \emph{Exclusion of $0$ and $\ge 4$ on bipartite faces:} $E_{AB}, E_{AC}, F_{BC} \ge 1$ by Corollary~2.1 of the copositivity bounds, while $W_A - E_A \le 4$ (with $W_A \le 0$ at $E_A = 0$) makes $F_{BC} \ge 4 \implies \crnum(D) - 60 = E_A + F_{BC} - W_A \ge 0$. By $S_3$ symmetry, $E_{AB}, E_{AC}, F_{BC} \in \{1,2,3\}$.
+  \item \emph{Exclusion of $3$ (\texttt{lines 708--713}):} If $F_{BC} = 3$, Theorem~2 of the copositivity bounds gives $W_A \le \lfloor 2\sqrt{3 E_{AB}} \rfloor + \lfloor 2\sqrt{3 E_{AC}} \rfloor \le 12$, and $\min(W_{\mathrm{ub}}^{\mathrm{full}}[E_A], 12) \le E_A + 3$ for every $E_A \ge 0$. By $S_3$ symmetry, $E_{AB}, E_{AC}, F_{BC} \in \{1,2\}$.
+  \item \emph{Axis-excess forcing (\texttt{lines 714--728}):} With $E_{AB}, E_{AC}, F_{BC} \in \{1,2\}$, checking $\min(W_{\mathrm{ub}}^{\mathrm{full}}[E_A], \lfloor 2\sqrt{E_{AB}F_{BC}}\rfloor + \lfloor 2\sqrt{E_{AC}F_{BC}}\rfloor) \ge E_A + F_{BC} + 1$ leaves only $E_A \in \{1,2\}$ when $F_{BC} = 1$, and strictly $(E_A, W_A) = (1, 4)$ when $F_{BC} = 2$. (In particular, any $E_A = 1$ arithmetic profile with $W_A \le 3$, such as $c = (3,4,5,5,4,4)$ with $w = (1,0,0,2)$ and $W_A = 3$, already yields $\crnum(D) - 60 = E_A + F_{BC} - W_A \ge 1 + 2 - 3 = 0$ directly at $F_{BC} = 2$.) By $S_3$ symmetry, $E_A, E_B, E_C \in \{1,2\}$.
+  \item \emph{Forcing a face equal to $2$:} From~\eqref{eq:s3-id} and $E_A + E_B + E_C \ge 3$, we have $E_{AB} + E_{AC} + F_{BC} \ge 4$; since each summand lies in $\{1,2\}$, at least one equals $2$. By $S_3$ symmetry, assume WLOG $F_{BC} = 2$.
+  \item \emph{Sole surviving profile and LRAT refutation:} By Step~3, $E_A = 1$ and $W_A = 4$. The $K_4$ Matching LP (\texttt{lines 662--663, 683}) certifies that $c = (4,4,4,4,4,5)$ is the unique $E_A = 1$ profile (up to $S_4$) permitting $W_{\mathrm{ub}} \ge 4$. Then $W_A \ge 4 \iff \sum_{i=0}^3 m_i \le 28$, while $\Phi_{\mathrm{free}}(4) = 2$ and $\Phi_{\mathrm{free}}(5) = 3$ force $m_i + m_j \ge 14$ on five pairs and $m_2 + m_3 \ge 13$; adding opposite pairs yields the unique integer solution $m = (7,7,7,7)$ (\texttt{lines 729--739}). Section~4C refutes $c = (4,4,4,4,4,5)$ with $m_i \le 7$ via $7/7$ pure \texttt{s2-j1} LRAT proofs (\texttt{line 799}), contradiction.
+\end{enumerate}
+Hence $\crnum(K_{4,4,4}) = 60$, and updating $W_{\mathrm{ub}}^{\mathrm{closed}} = [0, 3] + W_{\mathrm{ub}}[2:]$ simultaneously certifies the exact uncoupled $K_{4,4,4}$ floor
+\[
+  \mathrm{min\_cr\_S}[0..16] = [24, 25, 25, 25, 26, 27, 30, 30, 32, 32, 32, 33, 35, 35, 36, 36, 36]
+\]
+(\texttt{lines 694--704}) consumed downstream in Sections~\ref{sec:k446} and~\ref{sec:k445}.
+\end{proof}
+
+%=============================================================================
+\section{Unconditional Proof of \texorpdfstring{$\crnum(K_{4,4,6}) = 124$}{cr(K(4,4,6)) = 124}}
+\label{sec:k446}
+%=============================================================================
+
+All computations in this section are certified by \path{verifiers/verify_k446_exact_classical_124_unconditional_lrat.py} ($4{,}774/4{,}774$ \texttt{lrat-check} proofs, $28.63$\,GiB LRAT [$30{,}018{,}910$\,KiB], $1{,}866$ exact integer dual LP certificates, zero floats, zero \texttt{/}, zero \texttt{assert}).
+
+\subsection{Explicit 14-point 3D geodesic witness and axis-\texorpdfstring{$C$}{C} decomposition}
+With $M := 100{,}000$, place the $14$ vertices of $K_{4,4,6}$ at the radial projections onto $S^2$ of:
+\begin{align*}
+  A &= \{(M,100,1),\ (M,300,7),\ (-M,-100,3),\ (-M,-300,11)\}, \\
+  B &= \{(2,M,100),\ (13,M,300),\ (5,-M,100),\ (17,-M,300)\}, \\
+  C &= \{(100,3,M),\ (300,19,M),\ (500,31,M),\ (-100,7,-M),\ (-300,23,-M),\ (-500,37,-M)\}.
+\end{align*}
+Section~1 checks in exact integer arithmetic that all $\binom{14}{3} = 364$ vertex triples satisfy $\det(u,v,w) \neq 0$, all $64$ arcs have length $< \pi$, and across all $1{,}488$ disjoint edge pairs exactly $124$ pairs cross at $124$ pairwise distinct normalized rays, proving $\crnum(K_{4,4,6}) \le 124$.
+
+For any good drawing $D$ of $K_{4,4,6}$ with $Y = A \sqcup B$, writing $X_{AB} = 4 + F$ ($F \ge 0$), $M_C = 48 - W_C$ ($w_i = 8 - m_i \le 8$, $W_C = \sum_{i=0}^5 w_i$), and $\operatorname{Cr}_C = \sum_{\{i,j\}\subset C} c_{ij} = 72 + E_C$ ($E_C \ge 0$ by Kleitman $Z(6,8) = 72$), we have
+\begin{equation}
+\label{eq:k446-id}
+  \crnum(D) = 124 + F + E_C - W_C.
+\end{equation}
+
+\subsection{Inline Reversed-Pair Peeling (\texorpdfstring{$c_{ij} \ge 1$}{c\_ij >= 1})}
+\begin{lemma}[Reversed-Pair Peeling for $K_{4,4,6}$]
+\label{lem:peel-k446}
+In any good drawing $D$ of $K_{4,4,6}$ on $S^2$, if some pair $\{u,v\} \subset C$ satisfies $c_{uv} = 0$, then $\crnum(D) \ge 124$. Thus any counterexample with $\crnum(D) \le 123$ has $c_{ij} \ge 1$ for all $15$ pairs $\{i,j\} \subset C$.
+\end{lemma}
+\begin{proof}
+If $c_{uv} = 0$, then for every $3$-subset $T \subset Y$, $\crnum_D(\{u,v\}, T) = 0$ is even, so Lemma~\ref{lem:f3} forces $\pi_v|_T = (\pi_u|_T)^{\mathrm{rev}}$, whence $\pi_v|_A = (\pi_u|_A)^{\mathrm{rev}}$ and $\pi_v|_B = (\pi_u|_B)^{\mathrm{rev}}$. For each $b \in B$ and every $A_3 \in \binom{A}{3}$, the $K_{3,3}$ on $\{u,v,b\} \times A_3$ has odd crossing count (\texttt{F5}), while $K_{2,3}[\{u,v\}, A_3]$ has $0$ crossings; hence at least one edge of $E(\{u,v\}, A_3)$ crosses $E(b, A_3)$. The graph $G_b$ on $A$ ($|A|=4$) whose edges are pairs $\{a,a'\}$ with zero crossings between $E(\{u,v\},\{a,a'\})$ and $E(b,\{a,a'\})$ is therefore triangle-free, so Mantel's theorem~\cite{Man07} gives $|E(G_b)| \le \lfloor 4^2/4 \rfloor = 4$, leaving at least $\binom{4}{2}-4 = 2$ crossings per $b \in B$. Summing over $b \in B$ and symmetrically over $a \in A$ yields $m_u + m_v \ge 4 \cdot 2 + 4 \cdot 2 = 16$. Moreover, for each of the four $z \in C \setminus \{u,v\}$, $c_{uz} + c_{vz} = c_{uv} + c_{uz} + c_{vz} \ge \crnum(K_{3,8}) = 12$, and $\crnum(D - \{u,v\}) \ge \crnum(K_{4,4,4}) = 60$ by Theorem~\ref{thm:k444}. Summing disjoint crossing sets gives $\crnum(D) \ge 60 + 16 + 4 \cdot 12 = 124$.
+\end{proof}
+
+\subsection{Exhaustive \texorpdfstring{$K_{4,4}$ $\F_2$}{K(4,4) F2}-parity orbits and pure \texttt{s2-j1} LRAT bounds (\texorpdfstring{$w_1 = 4..9$}{w1 = 4..9})}
+Section~2 classifies all $6^8 = 1{,}679{,}616$ rotation systems of $K_{4,4}$ into $875$ orbits under $G$ ($|G| = 2{,}304$) and solves the $48 + 16$ $\F_2$ parity equations (\texttt{F3} + \texttt{F5}), yielding zero solutions for $w_1 \le 3$ and exactly $945$ unique $(r_A, r_B, x)$ orbits for $w_1 \in \{4..9\}$ (Table~\ref{tab:k446-orbits}). For each orbit, Section~3 certifies via \texttt{lrat-check} the single-apex caps $w_{\max}(0..5) = (0, 1, 2, 3, 4, 4)$ (note $w_{\max}(5) = 4 < 5$) and the $3$-apex $K_{3,4,4}$ lower bounds $\operatorname{Cr}_3(T) \ge \tau_F(a,b,c)$ whenever $(w_a, w_b, w_c) \ge (a,b,c)$:
+\begin{itemize}
+  \item $F=1$: $\tau_1(1,1,1)=22$, $\tau_1(1,1,0)=16$, $\tau_1(1,0,0)=15$, $\tau_1(0,0,0)=15$;
+  \item $F=2$: $\tau_2(1,1,1)=19$, $\tau_2(1,1,0)=15$, $\tau_2(2,1,0)=17$, $\tau_2(2,1,1)=20$, $\tau_2(2,2,0)=20$, $\tau_2(2,2,1)=22$, $\tau_2(2,2,2)=24$;
+  \item $F=3$: $\tau_3(1,1,1)=16$, $\tau_3(1,1,0)=14$, $\tau_3(2,1,0)=15$, $\tau_3(2,1,1)=17$, $\tau_3(2,2,0)=17$, $\tau_3(2,2,1)=19$, $\tau_3(2,2,2)=21$;
+  \item $F=4$: $\tau_4(1,1,1)=16$, $\tau_4(2,1,0)=15$, $\tau_4(2,1,1)=17$, $\tau_4(2,2,0)=17$, $\tau_4(2,2,1)=18$, $\tau_4(2,2,2)=20$;
+  \item $F=5$: $\tau_5(1,1,1)=15$, $\tau_5(2,1,1)=16$, $\tau_5(2,2,0)=16$, $\tau_5(2,2,1)=17$, $\tau_5(2,2,2)=19$.
+\end{itemize}
+Whenever an orbit satisfies $w_{\max}^{\mathrm{orb}} = 0$ or $1$, Section~3 explicitly certifies the corresponding $K_{1,4,4}$ UNSAT bound via \texttt{lrat-check} before omitting vacuously impossible $K_{3,4,4}$ queries. Because every \texttt{build\_k*44\_enc} encodes $m_v \le 8 - w_i \iff w(v) \ge w_i$, every certified UNSAT bound is upper-closed in $(w_a, w_b, w_c)$.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\caption{Section~2--4 verification summary for $\crnum(K_{4,4,6}) = 124$ across $F = 0..6$ ($4{,}774$ LRATs, $1{,}866$ dual LPs, $0$ survivors).}
+\label{tab:k446-orbits}
+\begin{tabular}{@{}ccccccrr@{}}
+\toprule
+$X_{AB}=w_1$ & $F$ & Raw sols & Orbits & $w_{\max}(F)$ & LRATs & Tuples ($W_C>F$) & Dual LPs \\
+\midrule
+$4$ & $0$ & $5$ & $5$ & $0$ & $5$ & $0$ & $0$ \\
+$5$ & $1$ & $5$ & $5$ & $1$ & $25$ & $12$ & $12$ \\
+$6$ & $2$ & $29$ & $29$ & $2$ & $188$ & $89$ & $85$ \\
+$7$ & $3$ & $83$ & $83$ & $3$ & $498$ & $385$ & $265$ \\
+$8$ & $4$ & $274$ & $241$ & $4$ & $1{,}230$ & $1{,}223$ & $416$ \\
+$9$ & $5$ & $621$ & $582$ & $4$ & $2{,}828$ & $993$ & $468$ \\
+$10$ & $6$ & --- & --- & $6$ & $0$ & $7{,}307$ & $620$ \\
+\midrule
+\textbf{Total} & $0..6$ & $1{,}017$ & $945$ & --- & \textbf{4,774} & \textbf{10,009} & \textbf{1,866} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact pure-integer primal--dual \texorpdfstring{$K_6$}{K6} LP closure and \texorpdfstring{$F \ge 7$}{F >= 7} tail}
+\begin{proof}[Proof of Theorem~\ref{thm:k446}]
+Let $D$ be a good drawing of $K_{4,4,6}$ with sorted apex weights $w_0 \ge \dots \ge w_5$ ($W_C = \sum w_i$). If $W_C \le F$, then~\eqref{eq:k446-id} gives $\crnum(D) \ge 124$ immediately; assume $W_C \ge F + 1$ (so $w_0 \ge 1$) and $c_{ij} \ge 1$ (by Lemma~\ref{lem:peel-k446}).
+\begin{itemize}
+  \item \emph{$F = 0$:} $w_{\max}(0) = 0 \implies W_C \le 0 = F$, impossible.
+  \item \emph{$F \in \{1..6\}$:} Clamping any entry $w_i < -3 w_0$ upward to $\tilde{w}_i := \max(w_i, -3 w_0)$ is \emph{100\% lossless}: every pair containing a clamped vertex still has $\tilde{w}_j + \tilde{w}_i \le -2 w_0 < 0$ (leaving pair bounds unchanged), every triple containing it has minimum $\le -3 w_0 < 0$ (below every entry of $\tau_F$, all of which satisfy $c \ge 0$), and every $4$-subset $S$ containing it has $\tilde{W}_4(S) \le 3 w_0 - 3 w_0 = 0$ (leaving the $4$-subset bound at $24$). Meanwhile $\tilde{W}_C > W_C$, making the target $\tilde{T} = 72 + \tilde{W}_C - F$ strictly stronger.
+
+  For each of the $10{,}009$ sorted tuples with $1 \le w_0 \le w_{\max}(F)$, $w_5 \ge -3 w_0$, and $W_C \ge F+1$, the vector $c = (c_e)_{e \in E(K_6)} \in \Z_{\ge 0}^{15}$ satisfies $A c \ge b$ ($57$ rows: $15$ pairs from $\max(1, \operatorname{inv}\Phi_{\mathrm{j1}}[F])$, $20$ triples from $\max(12, \tau_F)$, $15$ $4$-subsets from $\max(24, 24+(W_4-F)^+, m_4^{\mathrm{unc}}(W_4))$, $6$ $5$-subsets $\ge 48$, and $1$ full $K_6 \ge 72$). Whenever $\sum_e b_e < T := 72 + W_C - F$ and $72 < T$, Section~4C computes by exact rational simplex (integer pairs, zero floats, zero \texttt{/}) an explicit integer denominator $D > 0$ and dual vector $y \in \Z_{\ge 0}^{57}$ independently verified by pure integer multiplication:
+  \[
+    A^\top y \le D \cdot \one_{15} \qquad\text{and}\qquad b^\top y > D(T - 1).
+  \]
+  Then $D(\one^\top c) \ge (A^\top y)^\top c = y^\top(Ac) \ge y^\top b > D(T-1) \implies \one^\top c \ge T$ (by integrality), proving $\crnum(D) \ge 124$ across all $10{,}009$ tuples ($1{,}866$ dual certificates, $0$ survivors).
+  \item \emph{$F \ge 7$:} Section~4D verifies in exact integer arithmetic (using only $\Phi_{\mathrm{free}}$, $m_4^{\mathrm{unc}}$, $Z(3,8)=12$, $Z(5,8)=48$, $Z(6,8)=72$, and the $10$ uncoupled lower bounds \texttt{72, s\_all, lb\_avg15, best\_split4, lb1..lb5, lb\_k3}) that $\max(W_C - E_C) = 7$ over all $E_C \le 42$ (while $E_C \ge 43 \implies W_C - E_C \le 48 - 43 = 5 \le 7$). Thus $F \ge 7 \implies \crnum(D) = 124 + F - (W_C - E_C) \ge 124$. \qedhere
+\end{itemize}
+\end{proof}
+
+%=============================================================================
+\section{Unconditional Proof of \texorpdfstring{$\crnum(K_{4,4,5}) = 92$}{cr(K(4,4,5)) = 92}}
+\label{sec:k445}
+%=============================================================================
+
+Theorem~\ref{thm:k445} is certified by \path{verifiers/verify_k445_exact_classical_92_unconditional_lrat.py} ($2{,}285$ delta LRATs, $1{,}032$ dual LP certs) and \path{verifiers/verify_k445_f6_lrat.py} ($1{,}823$ $F=6$ LRATs, $342$ dual LP certs), layered atop Section~\ref{sec:k446}'s base $K_{3,4,4}$ bounds.
+
+\subsection{Explicit 13-point witness, positive calibrations, and self-contained Reversed-Pair Peeling}
+Deleting $c_5$ from Section~\ref{sec:k446}'s $14$-point witness gives a $13$-point integer geodesic witness of $K_{4,4,5}$ verified in Section~1 to have $286/286$ non-coplanar triples, $56$ short arcs, and exactly $92$ crossings across $1{,}112$ disjoint edge pairs at $92$ distinct rays ($\crnum(K_{4,4,5}) \le 92$). Section~1 further extracts the exact witness invariants and confirms $4/4$ positive \texttt{SAT} calibrations (\texttt{rc = 10}) for \texttt{build\_k244\_enc}, \texttt{build\_k344\_enc}, \texttt{build\_k444\_enc}, and \texttt{build\_k445\_enc}.
+
+For any good drawing $D$ of $K_{4,4,5}$ with $X_{AB} = 4 + F$, $M_C = 40 - W_5$, and $\operatorname{Cr}_5 = 48 + E_5$ ($Z(5,8) = 48$),
+\begin{equation}
+\label{eq:k445-id}
+  \crnum(D) = 92 + F + E_5 - W_5.
+\end{equation}
+
+\begin{lemma}[Planar-$K_{2,8}$ Lune Bound and Self-Contained Reversed-Pair Peeling for $F \in \{1..5\}$ (\texttt{F9})]
+\label{lem:peel-k445}
+Let $D$ be any good drawing of $K_{4,4,5}$ with $F \in \{1,2,3,4,5\}$. If some pair $\{u,v\} \subset C$ satisfies $c_{uv} = 0$, then:
+\begin{enumerate}
+  \item[\textup{(a)}] \textup{(Planar-$K_{2,8}$ Lune Bound)} $m_u + m_v \ge 16$;
+  \item[\textup{(b)}] \textup{(Self-Contained $K_{3,4,4}$ Floor)} $\crnum(D - \{u,v\}) \ge 40$;
+  \item[\textup{(c)}] $\crnum(D) \ge 40 + 16 + 3 \cdot 12 = 92$.
+\end{enumerate}
+Hence any counterexample with $\crnum(D) \le 91$ and $F \in \{1..5\}$ satisfies $c_{ij} \ge 1$ for all $10$ pairs $\{i,j\} \subset C$, satisfying every $28$-literal clause \texttt{tuple(q\_pair)} emitted by \texttt{enforce\_c\_ge1} (\texttt{verify\_k445:799--808}).
+\end{lemma}
+\begin{proof}
+(a) If $c_{uv} = 0$, then $K_{2,8}[\{u,v\}, Y]$ embeds without crossings on $S^2$, dividing $S^2 \setminus \{u,v\}$ into $8$ lunes separated by the $8$ paths $P_r = u y_r v$ ($r \in \Z_8$). Each edge $ab \in E(A,B)$ avoids $\{u,v\}$ and crosses at least $\dist_{C_8}(a,b) - 1$ internal paths, so $m_u + m_v \ge \min_{|A|=|B|=4} \sum_{a \in A, b \in B} (\dist_{C_8}(a,b) - 1) = 16$ over all $\binom{8}{4} = 70$ partitions (verified in \texttt{verify\_k445:1417--1431}).
+
+(b) $D_1 := D - \{u,v\}$ is a good drawing of $K_{3,4,4}$ with the exact same $F \in \{1..5\}$, satisfying $\crnum(D_1) = 28 + F - W_3 + \operatorname{Cr}_3$ with $\operatorname{Cr}_3 \ge Z(3,8) = 12$. If $W_3 \le F$ then $\crnum(D_1) \ge 40$ immediately. For $W_3 > F$, Section~4A (\texttt{lines 1433--1474}) checks all $80$ lossless sorted triples $(w_0,w_1,w_2)$ using \emph{only} $\Phi_{\mathrm{j1}}[F]$, Section~\ref{sec:k446}'s base $K_{3,4,4}$ bounds, and the universal $F=2$ ($w_{\max}=2$) LRAT bound $(2,2,-1) \le 15$ (zero dependence on $c_{ij} \ge 1$), certifying $\crnum(D_1) \ge 42 > 40$ uniformly without externally citing $\crnum(K_{3,4,4}) = 40$.
+
+(c) For each of the three $z \in C \setminus \{u,v\}$, $c_{uz} + c_{vz} = c_{uv} + c_{uz} + c_{vz} \ge \crnum(K_{3,8}) = 12$, so summing disjoint crossing sets gives $\crnum(D) \ge 40 + 16 + 3 \cdot 12 = 92$.
+\end{proof}
+
+\subsection{Direct \texorpdfstring{$K_{4,4,5}$}{K(4,4,5)} closure at \texorpdfstring{$F=1$}{F=1}, delta certificates (\texorpdfstring{$F=2..5$}{F=2..5}), and \texorpdfstring{$F=6$}{F=6} cascade}
+Across $F \in \{1..5\}$ ($940$ orbits of $w_1 \in \{5..9\}$), Section~3 of \texttt{verify\_k445} dynamically classifies every orbit via pure \texttt{s2-j1} \texttt{lrat-check} UNSAT proofs into $19$ exact branches (Table~\ref{tab:k445-layers}):
+\begin{itemize}
+  \item \textbf{Sole $F = 1$ survivor $(1,1,1,0,-1)$ (\texttt{F9}, $10$ LRATs):} At $F = 1$, $w_{\max}(1) = 1$ and Section~\ref{sec:k446}'s base $K_{3,4,4}$ bounds leave a unique $K_5$ LP survivor: $w = (1,1,1,0,-1)$ ($W_5 = 2$, so $\crnum(D) \le 91 \iff \operatorname{Cr}_5 \le 48$). On each of the $5$ orbits of $w_1 = 5$: (i) \texttt{verify\_k445:912--914} certifies $K_{4,4,4}(1,1,1,0)$ with $\operatorname{Cr}_4 \le 35$ UNSAT, proving $\operatorname{Cr}_4(\{c_0,c_1,c_2,c_3\}) \ge 36$ and therefore
+  \[
+    \deg_5(c_4) := \sum_{i=0}^3 c_{i,4} = \operatorname{Cr}_5 - \operatorname{Cr}_4(\{c_0,c_1,c_2,c_3\}) \le 48 - 36 = 12;
+  \]
+  (ii) \texttt{verify\_k445:915--917} certifies direct $K_{4,4,5}$ with weights $(1,1,1,0,-1)$, $\operatorname{Cr}_5 \le 48$, $\deg_5(c_4) \le 12$ ($112$-literal totalizer), and $c_{ij} \ge 1$ (valid by Lemma~\ref{lem:peel-k445}, with \texttt{lim\_sym = 3} leaving $c_4$ untouched) UNSAT via \texttt{lrat-check}.
+  \item \textbf{$F \in \{2..5\}$ ($935$ orbits, $2{,}275$ delta LRATs; $2{,}285$ total delta LRATs across $F \in \{1..5\}$ totaling $20.14$\,GiB [$21{,}113{,}709$\,KiB]):} Each orbit is certified into one of $18$ exact branches (\texttt{F2\_wmax1/CaseA/CaseC/CaseB1/CaseB2}, \texttt{F3\_wmax1/norm/sp/orb1}, \texttt{F4\_wmax1/2/4}, \texttt{F5\_wmax1/2/4}) using minimal $K_{1,4,4}$, $K_{2,4,4}$, $K_{3,4,4}$, and (at $F=2$ only) $K_{4,4,4}$ LRAT bounds.
+  \item \textbf{Companion $F = 6$ ($X_{AB} = 10$) closure (\texttt{verify\_k445\_f6\_lrat.py}, zero Reversed-Pair Peeling):} With $c_{ij} \ge 0$, $w_i \le 6$, and $\Phi_{\mathrm{j1}}[6]$, the baseline $K_5$ LP leaves strictly three surviving tuples---$(2,2,2,2,-1)$, $(2,2,2,1,0)$, and $(2,2,1,1,1)$ (all at $W_5 = 7$). Across all $1{,}816$ orbits of $w_1 \in \{4,6,8,10\}$ (defensively including $w_1 \in \{4,6,8\}$ alongside the true good-drawing layer $w_1 = 10$ of $1{,}541$ orbits), a $3$-tier cascade closes $100\%$ of orbits ($1{,}823/1{,}823$ LRATs, $1.39$\,GiB [$1{,}459{,}925$\,KiB], $93$--$165$\,s):
+  \begin{enumerate}
+    \item \emph{Tier 0 ($744$ orbits):} $K_{1,4,4}$ ($w_{\mathrm{req}}=2$) UNSAT $\implies w_i \le 1 \implies W_5 \le 5 < 6 = F$;
+    \item \emph{Tier 1 ($1{,}065$ orbits):} $K_{2,4,4}$ $(2,2)$ with $c_{uv} \le 6$ UNSAT $\implies c_{uv} \ge 7$ on every $(2,2)$ pair, closing all three survivors via exact integer dual LP certificates;
+    \item \emph{Tier 2 ($7$ orbits: $3$ at $w_1=6$, $3$ at $w_1=8$, $1$ at $w_1=10$):} $K_{3,4,4}$ $(2,2,2) \le 18$ UNSAT and $(2,1,1) \le 14$ UNSAT, closing all three survivors via exact integer dual LP certificates ($342$ total dual certs across Tiers~1--2).
+  \end{enumerate}
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\caption{Layer-by-layer closure ledger for $\crnum(K_{4,4,5}) = 92$ across all $F \ge 0$ ($2{,}285 + 1{,}823$ LRATs, $1{,}374$ dual LPs).}
+\label{tab:k445-layers}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Layer & Orbits verified & LRATs & Lossless tuples & Dual LPs \\
+\midrule
+$F = 0$ ($w_1 = 4$) & $5$ (from \S\ref{sec:k446}) & $0$ (delta) & $0$ & $0$ \\
+$F = 1$ ($w_1 = 5$, direct $K_{4,4,5}$) & $5$ & $10$ & \multicolumn{1}{r}{(incl.\ below)} & \multicolumn{1}{r}{(incl.\ below)} \\
+$F = 2$ ($w_1 = 6$, $5$ branches) & $29$ & $98$ & \multicolumn{1}{r}{$1{,}482$ total} & \multicolumn{1}{r}{$780$ total} \\
+$F = 3$ ($w_1 = 7$, $7$ branches) & $83$ & $382$ & \multicolumn{1}{r}{(all $19$} & \multicolumn{1}{r}{(all $19$} \\
+$F = 4$ ($w_1 = 8$, $3$ branches) & $241$ & $457$ & \multicolumn{1}{r}{$F=1..5$ branches)} & \multicolumn{1}{r}{$F=1..5$ branches)} \\
+$F = 5$ ($w_1 = 9$, $3$ branches) & $582$ & $1{,}338$ & & \\
+$F = 6$ ($w_1 \in \{4,6,8,10\}$, 3-tier) & $1{,}816$ & $1{,}823$ & $1{,}892$ ($\times 2$ tiers) & $342$ \\
+$F = 7$ ($\Phi_{\mathrm{free}}$, $w_i \le 7$, $c_{ij} \ge 0$) & --- & $0$ & $3{,}509$ & $252$ \\
+$F \ge 8$ ($\Phi_{\mathrm{free}}$, $w_i \le 8$, $c_{ij} \ge 0$) & --- & $0$ & $6{,}074$ & $0$ (fast avg/sum) \\
+\midrule
+\textbf{Total ($K_{4,4,5}$ delta + $F=6$)} & \textbf{2,756} & \textbf{4,108} & \textbf{14,849} & \textbf{1,374} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:k445}]
+Sort $w_0 \ge \dots \ge w_4$ with $W_5 = \sum w_i$. Assume $W_5 \ge F + 1$ (else~\eqref{eq:k445-id} gives $\crnum(D) \ge 92$); then $w_4 = W_5 - (w_0+w_1+w_2+w_3) \ge F + 1 - 4 w_0$ is algebraically exact without heuristic truncation.
+\begin{itemize}
+  \item $F = 0$: $w_{\max}(0) = 0 \implies W_5 \le 0$.
+  \item $F \in \{1..5\}$: Section~4B (\texttt{verify\_k445:1482--1569}) verifies all $1{,}482$ lossless branch-tuples across all $19$ branches via $780$ exact integer $K_5$ dual LP certificates ($A^\top y \le D\cdot\one_{10}$, $b^\top y > D(48+W_5-F-1)$), closing $100\%$ of $F \in \{2..5\}$ and leaving only $(1,1,1,0,-1)$ at $F=1$, which is eliminated on all $5/5$ orbits by the direct $K_{4,4,5}$ LRAT proofs above.
+  \item $F = 6$: Closed by the $3$-tier cascade in \texttt{verify\_k445\_f6\_lrat.py} ($1{,}823$ LRATs, $342$ dual LP certs).
+  \item $F = 7$: Using $w_0 \le 7$ ($\crnum(K_{1,4,4}) \ge 12$), $\Phi_{\mathrm{free}}$, $c_{ij} \ge 0$, and $K_{4,4,4}$ coupling $24 + (W_4 - 7)^+$, Section~4C closes all $3{,}509$ lossless tuples ($252$ dual LP certs).
+  \item $F \ge 8$: Using $w_0 \le 8$ unconditionally, $\Phi_{\mathrm{free}}$, $c_{ij} \ge 0$, and strictly $F$-independent bounds ($3\operatorname{Cr}_5 \ge \sum_{|S|=4} m_4^{\mathrm{unc}}(W_4(S))$ and $\sum_e \operatorname{inv}\Phi_{\mathrm{free}}(w_i+w_j)$), Section~4C exhausts all $6{,}074$ lossless tuples with $W_5 \ge 9$, proving $W_5 - E_5 \le 8$ unconditionally; hence $\crnum(D) = 92 + F - (W_5 - E_5) \ge 92$ for every $F \ge 8$. \qedhere
+\end{itemize}
+\end{proof}
+
+%=============================================================================
+\section{Independent Soundness Corroboration, Dependency DAG, and Exact Barriers}
+\label{sec:corroboration}
+%=============================================================================
+
+\subsection{Master \texorpdfstring{$9{,}098$}{9098}-LRAT acyclic dependency DAG}
+Table~\ref{tab:dag} summarizes the complete transitive dependency DAG establishing Theorems~\ref{thm:k444}--\ref{thm:k446}. In addition, \path{verifiers/verify_upstream_constants_match.py} checks programmatically ($1.5$\,s, AST-clean) that all $13$ embedded upstream table copies and all $6$ AST-verified $K_{4,4,4}$ continuation blocks across the downstream verifiers match the recomputed outputs of \path{verifiers/verify_upstream_zero_atlas6_lrat.py} byte-for-byte.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Complete acyclic dependency DAG for unconditional $\crnum(K_{4,4,4})=60$, $\crnum(K_{4,4,5})=92$, and $\crnum(K_{4,4,6})=124$.}
+\label{tab:dag}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{5.5cm} r >{\raggedright\arraybackslash}p{4.6cm} @{}}
+\toprule
+Stage & Certified output & LRATs & External / upstream inputs \\
+\midrule
+Base literature & Kleitman ($\min \le 6$), Tutte ($K_{3,3}$ odd), Mantel & $0$ & Published theorems~\cite{Kle,Tut,Man07} \\
+Lemma~2a & Weighted blow-up \& $k$-crossing slot-flux smoothing & $0$ & Elementary spherical topology \\
+Copositivity minors & $2\times 2$ sector-excess minors on $K_{4,4,4}$ & $0$ & Kleitman~\cite{Kle} + Lemma~2a \\
+Sec.~1--2 ($K_{2,4,4}$) & $C_8$ slot ($\Phi_{\mathrm{free}}(2)=0$) \& $\Phi_{\mathrm{free}}[0..12]$ & $84$ & Spherical topology (\texttt{s2-j1}) \\
+Sec.~3 ($K_{1,4,4}, K_{2,4,4}$) & $\crnum(K_{1,4,4}) \ge 12$ ($w_i \le F$) \& $\Phi_{\mathrm{j1}}[0..6]$ & $104$ & Kleitman $Z(4,4)=4$ + \texttt{s2-j1} \\
+Sec.~4 ($K_{4,4,4}$) & $\crnum(K_{4,4,4})=60$, \texttt{min\_cr\_S}, $3W^2\le 64E$ & $28$ & Kleitman + Copos. + $\Phi_{\mathrm{free}}$ \\
+$K_{4,4,6}$ (\S\ref{sec:k446}) & $\crnum(K_{4,4,6})=124$, base $K_{3,4,4}$ ($945$ orbits), $1{,}866$ LPs & $4{,}774$ & Kleitman + $K_{4,4,4}$ + $\Phi_{\mathrm{j1}},\Phi_{\mathrm{free}}$ \\
+$K_{4,4,5}$ (\S\ref{sec:k445}) & $\crnum(K_{4,4,5})=92$ ($F\neq 6$ + $F=6$), $1{,}374$ LPs & $2{,}285 + 1{,}823$ & Kleitman + $K_{4,4,4}$ + base $K_{3,4,4}$ \\
+\midrule
+\textbf{Total main chain} & \textbf{$K_{4,4,4}=60$, $K_{4,4,5}=92$, $K_{4,4,6}=124$} & \textbf{9,098} & \textbf{Zero \texttt{atlas6}, zero \cite{SS}, zero Zar.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Clean-room independent second CNF encoder (\texorpdfstring{$50/50$}{50/50} exact agreement)}
+To guard against implementation bugs in \path{verifiers/run_cegar_cadical_harborth.py}, \path{verifiers/verify_cleanroom_second_encoder_k445_k446.py} implements a clean-room second CNF encoder written directly from the mathematical specifications without importing or sharing code with \path{verifiers/run_cegar_cadical_harborth.py} (using an independent sequential-counter cardinality network and independent variable layout, AST-clean with $0$ floats, $0$ \texttt{/}, $0$ \texttt{assert}). Across $50$ stratified queries spanning all five graph sizes ($K_{1,4,4}$: $5$ SAT / $7$ UNSAT; $K_{2,4,4}$: $4$/$8$; $K_{3,4,4}$: $2$/$14$; $K_{4,4,4}$: $1$/$6$; $K_{4,4,5}$: $1$/$2$ with $\deg_5(c_4)\le 12$ and $c_{ij}\ge 1$) and all seven crossing layers ($w_1 = 4..10$), both encoders agree on \textbf{$50/50$ ($100.000\%$)} instances ($13$ SAT, $37$ UNSAT, $0$ disagreements), and all $40/40$ independent UNSAT instances ($3$ calibration + $37$ head-to-head, totaling $2.25$\,GiB [$2{,}356{,}047$\,KiB] across all $40$ LRAT proofs, including $2.14$\,GiB [$2{,}238{,}962$\,KiB] across the $37$ Phase-2 head-to-head proofs) pass exact-line \texttt{lrat-check VERIFIED} (plus exact geometric clause checking on all $5$ witness sizes and exact-line banner spoof rejection).
+
+\subsection{External published ground-truth calibration (\texorpdfstring{$17/17$}{17/17} exact matches)}
+To calibrate the underlying good-drawing + \texttt{s2-j1} mathematical axioms against independent published crossing numbers outside $K_{4,4,k}$, \path{verifiers/verify_cnf_model_external_ground_truth_calibration.py} runs the exact same axioms on $17$ published graphs ($7$ bipartite, $10$ tripartite), verifying both \texttt{SAT} at $k = \crnum(G)$ (with $100\%$ of clauses checked on the decoded model) and \texttt{lrat-check VERIFIED} \texttt{UNSAT} at $k = \crnum(G) - 1$. Table~\ref{tab:gt} records all $17/17$ exact matches ($1.23$\,GiB LRAT [$1{,}285{,}867$\,KiB], $124.7$\,s on $1$ core). Fifteen of the seventeen graphs are solved completely unpinned; $K_{1,4,4}$ and $K_{2,4,4}$ use lossless single-part lexicographic ordering on part~$2$ only (labeled \texttt{1-lex} in Table~\ref{tab:gt}).
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{External published ground-truth calibration of the rotation-system + \texttt{s2-j1} CNF model ($17/17$ exact \texttt{SAT@cr} and \texttt{UNSAT@cr-1} \texttt{lrat-check} matches; \texttt{1-lex} denotes lossless single-part lex on part~$2$).}
+\label{tab:gt}
+\begin{tabular}{@{}rllclcrr@{}}
+\toprule
+\# & Graph & $\crnum(G)$ & Reference & Mode & \texttt{SAT@cr} & \texttt{UNSAT@cr-1} & LRAT (KiB) \\
+\midrule
+1 & $K_{3,3}$ & $1$ & Kleitman~\cite{Kle} & unpinned & \texttt{SAT} ($1$) & \texttt{VERIFIED} & $0$ \\
+2 & $K_{3,4}$ & $2$ & Kleitman~\cite{Kle} & unpinned & \texttt{SAT} ($2$) & \texttt{VERIFIED} & $2$ \\
+3 & $K_{3,5}$ & $4$ & Kleitman~\cite{Kle} & unpinned & \texttt{SAT} ($4$) & \texttt{VERIFIED} & $74$ \\
+4 & $K_{3,6}$ & $6$ & Kleitman~\cite{Kle} & unpinned & \texttt{SAT} ($6$) & \texttt{VERIFIED} & $1{,}788$ \\
+5 & $K_{4,4}$ & $4$ & Kleitman~\cite{Kle} & unpinned & \texttt{SAT} ($4$) & \texttt{VERIFIED} & $18$ \\
+6 & $K_{4,5}$ & $8$ & Kleitman~\cite{Kle} & unpinned & \texttt{SAT} ($8$) & \texttt{VERIFIED} & $1{,}400$ \\
+7 & $K_{5,5}$ & $16$ & Kleitman~\cite{Kle} & unpinned & \texttt{SAT} ($16$) & \texttt{VERIFIED} & $98{,}854$ \\
+8 & $K_{1,3,3}$ & $3$ & Asano~\cite{Asa} & unpinned & \texttt{SAT} ($3$) & \texttt{VERIFIED} & $31$ \\
+9 & $K_{1,3,4}$ & $6$ & Asano~\cite{Asa} & unpinned & \texttt{SAT} ($6$) & \texttt{VERIFIED} & $1{,}033$ \\
+10 & $K_{1,3,5}$ & $10$ & Asano~\cite{Asa} & unpinned & \texttt{SAT} ($10$) & \texttt{VERIFIED} & $127{,}227$ \\
+11 & $K_{1,4,4}$ & $12$ & \cite{HZ08,Ho09} & \texttt{1-lex} & \texttt{SAT} ($12$) & \texttt{VERIFIED} & $248{,}147$ \\
+12 & $K_{2,2,3}$ & $2$ & Kleitman~\cite{Kle} ($K_{4,3}$) & unpinned & \texttt{SAT} ($2$) & \texttt{VERIFIED} & $12$ \\
+13 & $K_{2,2,4}$ & $4$ & Kleitman~\cite{Kle} ($K_{4,4}$) & unpinned & \texttt{SAT} ($4$) & \texttt{VERIFIED} & $382$ \\
+14 & $K_{2,3,3}$ & $7$ & Asano~\cite{Asa} & unpinned & \texttt{SAT} ($7$) & \texttt{VERIFIED} & $7{,}842$ \\
+15 & $K_{2,3,4}$ & $12$ & Asano~\cite{Asa} & unpinned & \texttt{SAT} ($12$) & \texttt{VERIFIED} & $113{,}717$ \\
+16 & $K_{2,4,4}$ & $20$ & Ho~\cite{Ho13} & \texttt{1-lex} & \texttt{SAT} ($20$) & \texttt{VERIFIED} & $500{,}782$ \\
+17 & $K_{3,3,3}$ & $15$ & Ouyang~\cite{Ouy25} & unpinned & \texttt{SAT} ($15$) & \texttt{VERIFIED} & $184{,}549$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Honest structural barriers beyond \texorpdfstring{$K_{4,4,6}$}{K(4,4,6)}}
+\begin{remark}[Exact flat LP phantoms blocking subset-LP extensions to $K_{4,4,7}$ and $K_{4,5,5}$]
+\label{rem:barriers}
+The subset-LP architecture of Sections~\ref{sec:k446}--\ref{sec:k445} meets sharp fractional-LP barriers immediately beyond $K_{4,4,6}$:
+\begin{enumerate}
+  \item \textbf{$K_{4,4,7}$ ($H(4,4,7) = 168$, $\crnum(K_{7,8}) = Z(7,8) = 108$ by Woodall~\cite{Woo93}):} Write $\crnum(D) = X_{AB} + M_C + \operatorname{Cr}_7 = (4 + F) + (56 - W_7) + (108 + E_7) = 168 + F + E_7 - W_7$. The uniform fractional vector $c_{ij} = \frac{108}{21} = \frac{36}{7}$ on all $\binom{7}{2} = 21$ pairs of $K_7$ ($E_7 = 0$) satisfies $\sum_{e \in K_7} c_e = 108 = Z(7,8)$ while exceeding every smaller bipartite floor with slack ($\sum_{e \in K_6} c_e = \frac{540}{7} \approx 77.14$, $\sum_{e \in K_5} c_e = \frac{360}{7} \approx 51.43$, $\sum_{e \in K_4} c_e = \frac{216}{7} \approx 30.86$, $\sum_{e \in K_3} c_e = \frac{108}{7} \approx 15.43$). Paired with $F = 5$ ($X_{AB} = 9$) and uniform apex weights $w = (1,1,1,1,1,1,1)$ ($W_7 = 7$, $M_C = 49$), every single certified $K_2$--$K_7$ subset inequality holds simultaneously: every pair satisfies $\operatorname{inv}\Phi_{\mathrm{j1}}[5](2) = 4 \le \frac{36}{7}$; every triple satisfies $\tau_5(1,1,1) = 15 \le \frac{108}{7}$; every quadruple satisfies $\max(\mathrm{min\_cr\_S}[4], 24 + (4-5)^+) = 26 \le \frac{216}{7}$; every quintuple satisfies $48 + (5-5)^+ = 48 \le \frac{360}{7}$; every sextuple satisfies $72 + (6-5)^+ = 73 \le \frac{540}{7}$; and the full sum equals $108 = Z(7,8)$---yet the total crossing value is $9 + 49 + 108 = 166 < 168 = H(4,4,7)$. (Similarly, $F = 6$ with $w = (2,1,1,1,1,1,1)$ and $c_{ij} = \frac{36}{7}$ satisfies all $K_2$--$K_7$ bounds including the $F = 6$ Tier-1 and Tier-2 cuts while summing to $10 + 48 + 108 = 166 < 168$.)
+  \item \textbf{$K_{4,5,5}$ ($H(4,5,5) = 136$):} On the six-sector decomposition $(X_{AB}, X_{AC}, X_{BC}; T_A, T_B, T_C)$ with $|A|=4, |B|=|C|=5$, the integer phantom $(9, 9, 17; 22, 38, 38)$ satisfies every bipartite core bound ($X_{AB}=X_{AC}=9 \ge 8 = Z(4,5)$, $X_{BC}=17 \ge 16 = Z(5,5)$), every merged bipartite bound ($\operatorname{Cr}_A = 40 = Z(4,10)$, $\operatorname{Cr}_B = \operatorname{Cr}_C = 64 = Z(5,9)$), and every averaged induced subdrawing bound ($\bar{\crnum}(K_{4,4,5}) = 100.6 > 92$, $\bar{\crnum}(K_{3,5,5}) = 98.5 > 92$), yet sums to $9 + 9 + 17 + 22 + 38 + 38 = 133 < 136$.
+\end{enumerate}
+Closing $K_{4,4,7}$ or $K_{4,5,5}$ unconditionally will therefore require either direct orbit-pinned $K_{4,4,k}$ / $K_{4,5,5}$ topological constraints beyond $K_6$-subset averaging or tighter global integrality/coupling cuts.
+\end{remark}
+
+\subsection{Reproducibility}
+The companion repository bundles all verifier scripts, proof documents, and the master driver \texttt{run\_all\_k444\_k446.py}, which runs all verifiers cleanly under \texttt{OMP\_NUM\_THREADS=1 python3 -B -O -W error} (supporting both \texttt{--fast} mode for exact witnesses, $\F_2$ orbit classification, $C_8$ slot scan, constant-consistency audit, and all $3{,}240$ pure-integer dual LP certificates in seconds, and \texttt{--full} mode regenerating and \texttt{lrat-check}-verifying all $9{,}098$ LRAT proofs from scratch).
+
+%=============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Asa}
+K.~Asano,
+\emph{The crossing number of $K_{1,3,n}$ and $K_{2,3,n}$},
+J.\ Graph Theory \textbf{10} (1986), 1--8.
+
+\bibitem{CHN}
+K.~Clancy, M.~Haythorpe, and A.~Newcombe,
+\emph{A survey of graphs with known or bounded crossing numbers},
+Australas.\ J.\ Combin.\ \textbf{78} (2020), 209--296; \texttt{arXiv:1901.05155} (v5).
+
+\bibitem{GHLPRY}
+E.~Gethner, L.~Hogben, B.~Lidick\'y, F.~Pfender, A.~Ruiz, and M.~Young,
+\emph{On crossing numbers of complete tripartite and balanced complete multipartite graphs},
+J.\ Graph Theory \textbf{84} (2017), 552--565; \texttt{arXiv:1410.0720}.
+
+\bibitem{Har71}
+H.~Harborth,
+\emph{\"Uber die Kreuzungszahl vollst\"andiger, $n$-geteilter Graphen},
+Math.\ Nachr.\ \textbf{48} (1971), 179--188.
+
+\bibitem{Har76}
+H.~Harborth,
+\emph{Parity of numbers of crossings for complete $n$-partite graphs},
+Math.\ Slovaca \textbf{26} (1976), 77--95.
+
+\bibitem{Ho04}
+P.~T.~Ho,
+\emph{The crossing number of $K_{1,5,n}$, $K_{2,4,n}$ and $K_{3,3,n}$},
+Int.\ J.\ Pure Appl.\ Math.\ \textbf{17} (2004), 491--515 (cited via \texttt{Zbl 1060.05026} and~\cite{Sch}).
+
+\bibitem{Ho09}
+P.~T.~Ho,
+\emph{The crossing number of $K_{1,4,n}$},
+Discrete Math.\ \textbf{309} (2009), 2851--2857.
+
+\bibitem{Ho13}
+P.~T.~Ho,
+\emph{The crossing number of $K_{2,4,n}$},
+Ars Combin.\ \textbf{109} (2013), 527--537.
+
+\bibitem{HZ08}
+Y.~Huang and T.~Zhao,
+\emph{The crossing number of $K_{1,4,n}$},
+Discrete Math.\ \textbf{308} (2008), 1634--1638.
+
+\bibitem{Kle}
+D.~J.~Kleitman,
+\emph{The crossing number of $K_{5,n}$},
+J.\ Combin.\ Theory \textbf{9} (1970), 315--323,
+\texttt{doi:10.1016/S0021-9800(70)80087-4}.
+
+\bibitem{Man07}
+W.~Mantel,
+\emph{Problem 28},
+Wiskundige Opgaven \textbf{10} (1907), 60--61.
+
+\bibitem{Ouy25}
+Z.~Ouyang,
+\emph{The crossing numbers of $K_{3,3,n}$ and $K_{3,3} \mathbin{\square} T$},
+Bull.\ Malays.\ Math.\ Sci.\ Soc.\ \textbf{48} (2025), Article~84,
+\texttt{doi:10.1007/s40840-025-01868-8} (\texttt{Zbl 1562.05263}).
+
+\bibitem{Sch}
+M.~Schaefer,
+\emph{The graph crossing number and its variants: a survey},
+Electron.\ J.\ Combin., Dynamic Survey DS21 (9th ed., 17 July 2026).
+
+\bibitem{SS}
+M.~Schaefer and D.~\v{S}tefankovi\v{c},
+\emph{Crossing numbers of complete graphs: the independent odd crossing number},
+preprint, \texttt{arXiv:2611.21516} (16 November 2026; not used in our proofs).
+
+\bibitem{Tut}
+W.~T.~Tutte,
+\emph{Toward a theory of crossing numbers},
+J.\ Combin.\ Theory \textbf{8} (1970), 45--53.
+
+\bibitem{Woo93}
+D.~R.~Woodall,
+\emph{Cyclic-order graphs and Zarankiewicz's crossing-number conjecture},
+J.\ Graph Theory \textbf{17} (1993), 657--671.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this preprint or verification suite, please cite it as below."
+title: "Unconditional Classical Crossing Numbers of K_{4,4,4}, K_{4,4,5}, and K_{4,4,6} via Rotation-System SAT and LRAT Certificates"
+version: "1.0.0"
+date-released: "2026-12-07"
+authors:
+  - family-names: "Schulze"
+    given-names: "Thomas"
+repository-code: "https://github.com/schulzee/harborth-k444-k446"
+url: "https://github.com/schulzee/harborth-k444-k446"
+keywords:
+  - crossing number
+  - complete tripartite graphs
+  - Harborth conjecture
+  - rotation systems
+  - SAT solving
+  - LRAT proof checking
